@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-11-27 23:24:26",
+  "note": "部署前预存的组件最新稳定版本基线（含发布时间）；巡检时与线上版本对比，有网环境会自动刷新（GitHub API 限流时自动沿用已存基线）。",
+  "items": {
+    "nginx": {
+      "latest": "1.31.10",
+      "released_at": "2026-11-23",
+      "source": "https://github.com/nginx/nginx/releases/tag/release-1.31.10",
+      "name": "Nginx",
+      "repo": "nginx/nginx",
+      "checked_at": "2026-11-27 23:24:21"
+    },
+    "redis": {
+      "latest": "8.12.0",
+      "released_at": "2026-11-22",
+      "source": "https://github.com/redis/redis/releases/tag/8.12.0",
+      "name": "Redis",
+      "repo": "redis/redis",
+      "checked_at": "2026-11-27 23:24:22"
+    },
+    "elasticsearch": {
+      "latest": "9.5.7",
+      "released_at": "2026-11-23",
+      "source": "https://github.com/elastic/elasticsearch/releases/tag/v9.5.7",
+      "repo": "elastic/elasticsearch",
+      "name": "Elasticsearch",
+      "checked_at": "2026-11-27 23:20:54"
+    },
+    "rocketmq": {
+      "latest": "5.5.1",
+      "released_at": "2026-08-20",
+      "source": "https://github.com/apache/rocketmq/releases/tag/rocketmq-all-5.5.1",
+      "repo": "apache/rocketmq",
+      "name": "RocketMQ",
+      "checked_at": "2026-11-27 23:20:56"
+    },
+    "cassandra": {
+      "latest": "5.0.9",
+      "released_at": "2026-07-28",
+      "source": "https://github.com/apache/cassandra/tags",
+      "repo": "apache/cassandra",
+      "name": "Cassandra",
+      "checked_at": "2026-11-27 23:21:02"
+    },
+    "mysql": {
+      "latest": "8.4",
+      "released_at": "",
+      "source": "MySQL LTS 版本线（8.4），8.0 已于 2026-04 结束支持",
+      "repo": "mysql/mysql-server",
+      "name": "MySQL",
+      "checked_at": "2026-11-27 23:34:33"
+    },
+    "kubernetes": {
+      "latest": "1.37.3",
+      "released_at": "2026-11-25",
+      "source": "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3",
+      "repo": "kubernetes/kubernetes",
+      "name": "Kubernetes",
+      "checked_at": "2026-11-27 23:21:24"
+    },
+    "postgresql": {
+      "latest": "19.0",
+      "released_at": "2026-11-16",
+      "source": "https://github.com/postgres/postgres/tags",
+      "repo": "postgres/postgres",
+      "name": "PostgreSQL",
+      "checked_at": "2026-11-27 23:21:21"
+    }
+  }
+}
