@@ -1,0 +1,43 @@
+{
+  "host": "0.0.0.0",
+  "port": 5002,
+  "storage_dir": "storage/reports",
+  "api_key": "REPLACE_RUN_generate_secrets",
+  "max_upload_mb": 50,
+  "ui_enabled": true,
+  "database": {
+    "host": "<RECEIVER_HOST>",
+    "port": 3306,
+    "user": "root",
+    "password": "MyStrongP@ssw0rd123!",
+    "database": "patrol_reports",
+    "charset": "utf8mb4",
+    "ssl_disabled": true,
+    "migrate_json_on_startup": true
+  },
+  "cleanup": {
+    "enabled": true,
+    "retention_days": 7,
+    "run_interval_hours": 24,
+    "run_on_startup": true
+  },
+  "security": {
+    "ui_require_auth": true,
+    "public_mode": true,
+    "require_api_key": true,
+    "require_hmac": true,
+    "hmac_secret": "REPLACE_RUN_generate_secrets",
+    "timestamp_tolerance_seconds": 300,
+    "reject_replay": true,
+    "replay_ttl_seconds": 600,
+    "max_meta_bytes": 65536,
+    "allowed_extensions": [".html", ".xlsx"],
+    "ip_allowlist": [],
+    "health_requires_auth": false,
+    "rate_limit": {
+      "default": 60,
+      "upload": 10,
+      "read": 30
+    }
+  }
+}
