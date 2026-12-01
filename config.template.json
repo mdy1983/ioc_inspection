@@ -94,8 +94,8 @@
       "use_item_signature": false
     },
     "security": {
-      "hmac_secret": "BSztq72TJ6tHZvf5spCGzhdmvl_FQSmDCl5XXx_vDnN68FQ9rqK2_xDwyFu5qaJO",
-      "admin_token": "z2XhgDYTvbBIVLg40GnwC-69QQwP2y2L",
+      "hmac_secret": "<YOUR_HMAC_SECRET>",
+      "admin_token": "<YOUR_ADMIN_TOKEN>",
       "verify_ssl": false
     }
   },
