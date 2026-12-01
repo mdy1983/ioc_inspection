@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ source_system }} · {{ filter_date }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+</head>
+<body>
+  <div class="app">
+    <a class="nav-back" href="/ui/{{ key_query }}">← 返回来源列表</a>
+
+    <header class="topbar" style="margin-bottom:24px">
+      <div class="topbar-left">
+        <div class="brand-icon">📂</div>
+        <div>
+          <h1>{{ source_system }}</h1>
+          <p class="lead">
+            目录 {{ dir_name }} · {{ filter_date }}
+            {% if is_today %}（今天）{% endif %}
+            · 共 {{ reports|length }} 份报告
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      {% include 'ui_date_filter.html' %}
+    </div>
+
+    {% if not reports %}
+    <div class="panel">
+      <div class="empty-state">
+        <div class="icon">📄</div>
+        <p>{{ source_system }} 在 {{ filter_date }} 暂无报告</p>
+        <p style="margin-top:8px;font-size:0.85rem">请切换日期或返回选择其他环境</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="panel">
+      <div class="panel-header">
+        <h2>{{ filter_date }} 巡检报告</h2>
+        <p class="sub">点击「查看报告」在弹窗中预览；也可在弹窗内新标签打开</p>
+      </div>
+      <ul class="report-list">
+        {% for r in reports %}
+        <li class="report-item">
+          <div>
+            <div class="report-time">{{ r.received_at }}</div>
+            <div class="report-file">{{ r.filename }}</div>
+          </div>
+          <div class="report-tags">
+            {% if r.issues %}
+              {% for i in r.issues %}
+              <span class="badge badge-{{ i.key }}">{{ i.label }} {{ i.abnormal }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="badge badge-ok">正常</span>
+            {% endif %}
+          </div>
+          <button
+            type="button"
+            class="btn-view btn-view-modal"
+            data-report-url="/ui/view/{{ r.id }}{{ key_query }}"
+            data-report-title="{{ r.filename }}"
+          >
+            查看报告 →
+          </button>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <div id="report-modal" class="report-modal" hidden aria-hidden="true">
+    <div class="report-modal-backdrop" data-close></div>
+    <div class="report-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+      <header class="report-modal-header">
+        <h2 id="report-modal-title" class="report-modal-title">巡检报告</h2>
+        <div class="report-modal-actions">
+          <a id="report-modal-open-tab" class="report-modal-link" href="#" target="_blank" rel="noopener">新标签打开</a>
+          <button type="button" class="report-modal-close" data-close aria-label="关闭">×</button>
+        </div>
+      </header>
+      <div class="report-modal-body">
+        <iframe id="report-modal-frame" class="report-modal-frame" title="巡检报告内容" src="about:blank"></iframe>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
