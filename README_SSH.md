@@ -76,7 +76,7 @@ sudo yum install sshpass      # CentOS/RHEL
 
 然后在 `config.json` 中配置密码（不推荐，安全性较低）：
 ```json
-"password": "your_password"
+"password": "<YOUR_PASSWORD>"
 ```
 
 ### 3. 测试SSH连接
