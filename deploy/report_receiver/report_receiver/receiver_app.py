@@ -80,7 +80,7 @@ def _apply_env_db_overrides(cfg):
         "host": "PATROL_DB_HOST",
         "port": "PATROL_DB_PORT",
         "user": "PATROL_DB_USER",
-        "password": "PATROL_DB_PASSWORD",
+        "password": "<YOUR_PASSWORD>",
         "database": "PATROL_DB_NAME",
     }
     for key, env_key in mapping.items():
