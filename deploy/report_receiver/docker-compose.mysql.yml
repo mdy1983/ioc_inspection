@@ -1,0 +1,36 @@
+# 可选：与 report-receiver 一起启动 MySQL 8（开发/测试）
+# 使用: docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
+name: report_receiver
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: patrol-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: patrol_reports
+      MYSQL_USER: patrol
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-patrolpass}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - patrol-mysql-data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  report-receiver:
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 覆盖 config 中的 database.host（同 compose 网络用服务名 mysql）
+      PATROL_DB_HOST: mysql
+
+volumes:
+  patrol-mysql-data:
