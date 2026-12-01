@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>访问验证 · 巡检报告中心</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="logo">📋</div>
+      <h1>巡检报告中心</h1>
+      <p>此页面需要访问密钥。请在浏览器地址栏追加：</p>
+      <code>?api_key=你的密钥</code>
+      <p style="margin-top:16px;font-size:0.82rem">密钥与接收服务 <code style="padding:2px 8px;margin:0">config.json</code> 中的 <strong style="color:var(--text)">api_key</strong> 一致。</p>
+      {% if error %}<p class="err">{{ error }}</p>{% endif %}
+    </div>
+  </div>
+</body>
+</html>
