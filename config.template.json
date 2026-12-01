@@ -1,0 +1,103 @@
+{
+  "deep": {
+    "enabled": true,
+    "interval_days": 7,
+    "hour": 8,
+    "webhook_url": "https://oapi.dingtalk.com/robot/send?access_token=<YOUR_DINGTALK_ACCESS_TOKEN>",
+    "secret": "<YOUR_DINGTALK_SECRET>",
+    "at_all": false,
+    "at_mobiles": []
+  },
+  "logging": {
+    "level": "INFO",
+    "dir": "logs"
+  },
+  "dashboard_title": "运维巡检仪表盘",
+  "thresholds": {
+    "cpu": 80,
+    "memory": 80,
+    "disk": 85,
+    "disk_watch_mounts": [
+      "/",
+      "/data",
+      "/var",
+      "/usr",
+      "/home"
+    ],
+    "database": {
+      "connection_timeout": 5,
+      "max_connections": 90,
+      "slow_query_time": 3,
+      "cache_hit_rate": 0,
+      "replication_lag": 10
+    }
+  },
+  "ssh": {
+    "username": "root",
+    "password": "",
+    "key_file": "",
+    "timeout": 5,
+    "port": 22
+  },
+  "k8s": {
+    "kubeconfigs": [],
+    "watch_namespaces": [],
+    "restart_abnormal_days": 3,
+    "cert_expiry_warn_days": 7,
+    "cert_user_scope": "all",
+    "restart_count_threshold": 5
+  },
+  "dingtalk": {
+    "webhook_url": "https://oapi.dingtalk.com/robot/send?access_token=<YOUR_DINGTALK_ACCESS_TOKEN>9944ffb1227271fd5c004b6d753f3d08",
+    "secret": "<YOUR_DINGTALK_SECRET>",
+    "enabled": true,
+    "at_all": false,
+    "at_mobiles": [],
+    "report_view_base_url": "http://<RECEIVER_HOST>:<RECEIVER_PORT>"
+  },
+  "schedule": {
+    "enabled": true,
+    "start_hour": 1,
+    "end_hour": 23,
+    "interval_enabled": false,
+    "interval_hours": 1,
+    "interval_minutes": 0,
+    "fixed_times": [
+      "08:00"
+    ],
+    "export_local_report": false,
+    "report_output_dir": "report",
+    "max_pushes_per_day": 1
+  },
+  "alert_webhook": {
+    "enabled": true,
+    "url": "https://codeless.spaceicloud.com/spaas-gateway/lowcode-business-api/api/ops/patrol/alert",
+    "alert_type": "SYSTEM_INSPECTION",
+    "title": "巡检异常告警",
+    "headers": {},
+    "payload_extra": {
+      "opsProjectCode": ""
+    },
+    "payload_template": ""
+  },
+  "patrol_report": {
+    "enabled": true,
+    "receiver_url": "http://<RECEIVER_HOST>:<RECEIVER_PORT>/api/patrol/report",
+    "receiver_api_key": "<YOUR_RECEIVER_API_KEY>",
+    "receiver_headers": {},
+    "report_format": "html",
+    "report_lang": "zh",
+    "only_on_abnormal": true,
+    "request_timeout_seconds": 600,
+    "push_dedup": {
+      "enabled": true,
+      "use_item_signature": false
+    },
+    "security": {
+      "hmac_secret": "BSztq72TJ6tHZvf5spCGzhdmvl_FQSmDCl5XXx_vDnN68FQ9rqK2_xDwyFu5qaJO",
+      "admin_token": "z2XhgDYTvbBIVLg40GnwC-69QQwP2y2L",
+      "verify_ssl": false
+    }
+  },
+  "components": []
+}
