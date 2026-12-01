@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ labels.report_title }}</title>
+<style>
+  :root {
+    --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f1f5f9;
+    --bad: #dc2626; --warn: #d97706; --ok: #059669; --blue: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+         margin: 0; padding: 20px; background: var(--bg); color: var(--ink); font-size: 13px; line-height: 1.6; }
+  .report { max-width: 1280px; margin: 0 auto; background: #fff; padding: 0 0 32px;
+            border-radius: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.08); overflow: hidden; }
+  .rep-head { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff; padding: 22px 28px 18px; }
+  .rep-head h1 { margin: 0 0 4px; font-size: 21px; letter-spacing: .5px; }
+  .rep-head .meta { margin: 0; color: #cbd5e1; font-size: 12.5px; }
+  .rep-nav { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .rep-nav a { color: #e2e8f0; text-decoration: none; font-size: 12.5px; padding: 5px 12px;
+               border: 1px solid rgba(226,232,240,.35); border-radius: 999px; }
+  .rep-nav a:hover { background: rgba(226,232,240,.16); }
+  .cards { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .card { flex: 1 1 130px; background: rgba(255,255,255,.08); border: 1px solid rgba(226,232,240,.18);
+          border-radius: 10px; padding: 10px 12px; }
+  .card .n { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .card .l { font-size: 11.5px; color: #cbd5e1; }
+  .card.bad .n { color: #fca5a5; }
+  .card.warn .n { color: #fcd34d; }
+  .card.ok .n { color: #6ee7b7; }
+  .part { padding: 0 28px; }
+  .part-title { margin: 26px 0 6px; font-size: 17px; font-weight: 700; padding: 10px 14px;
+                border-radius: 10px; background: #f8fafc; border-left: 4px solid var(--blue); }
+  .part-title.sys { border-left-color: #2563eb; }
+  .part-title.sec { border-left-color: #7c3aed; }
+  .part-title .sub { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 8px; }
+  h2 { font-size: 15px; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 13.5px; margin: 16px 0 6px; color: #334155; display: flex; align-items: center; gap: 8px; }
+  .chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: #fff; }
+  .chip.bad { background: #fef2f2; color: var(--bad); border-color: #fecaca; }
+  .chip.warn { background: #fffbeb; color: var(--warn); border-color: #fde68a; }
+  .chip.ok { background: #ecfdf5; color: var(--ok); border-color: #a7f3d0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 6px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; position: sticky; top: 0; z-index: 2; }
+  tr.abnormal { background: #fef2f2; }
+  tr.warning { background: #fffbeb; }
+  tr.normal { background: #fff; }
+  tbody tr:nth-child(even) { background-color: rgba(15,23,42,.02); }
+  tbody tr.abnormal:nth-child(even), tbody tr.warning:nth-child(even) { background-color: rgba(220,38,38,.04); }
+  .detail-cell { font-size: 11.5px; color: #475569; background: #f8fafc; }
+  .detail-cell .cellbox { max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+  .alert-item { margin: 3px 0; padding: 5px 8px; border-radius: 5px; }
+  .alert-warning { background: #fef3c7; color: #92400e; }
+  .alert-error { background: #fee2e2; color: #b91c1c; }
+  .event-item { margin: 2px 0; font-size: 11.5px; color: #475569; }
+  .no-data { color: #94a3b8; text-align: center; padding: 14px; }
+  .status { font-weight: 600; white-space: nowrap; }
+  .status.bad { color: var(--bad); }
+  .status.warn { color: var(--warn); }
+  .status.ok { color: var(--ok); }
+  .pager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 18px;
+           font-size: 12px; color: var(--muted); }
+  .pg-btn { padding: 4px 11px; border: 1px solid var(--line); background: #fff; border-radius: 6px;
+            cursor: pointer; color: #475569; font-size: 12px; }
+  .pg-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+  .pg-btn:disabled { opacity: .45; cursor: default; }
+  .pg-size select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  details.method { margin-top: 4px; }
+  details.method summary { cursor: pointer; font-size: 11px; color: #64748b; }
+  details.method pre { white-space: pre-wrap; word-break: break-word; background: #f8fafc; padding: 6px 8px;
+                       border-radius: 5px; margin: 4px 0 0; font-size: 11px; color: #475569; }
+  .foot { margin-top: 24px; padding: 14px 28px 0; border-top: 1px solid var(--line); color: #94a3b8; font-size: 11.5px; }
+  #sec-part, #sys-part { overflow-x: auto; }
+  #sec-part table.paged { min-width: 1080px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .report { box-shadow: none; max-width: none; }
+    .rep-nav, .pager { display: none !important; }
+    table.paged tbody tr { display: table-row !important; }
+    .part { padding: 0 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="report">
+  <div class="rep-head">
+    <h1>{{ labels.report_title }}</h1>
+    <p class="meta">{{ labels.generated_at }}: {{ report.generated_at }}</p>
+    <nav class="rep-nav">
+      <a href="#overview">{{ labels.overview }}</a>
+      <a href="#sys-part">{{ '系统巡检' if lang != 'en' else 'System Inspection' }}</a>
+      <a href="#sec-part">{{ '安全巡检' if lang != 'en' else 'Security Inspection' }}</a>
+    </nav>
+    <div class="cards">
+      <div class="card"><div class="n">{{ report.summary.host.total }}</div><div class="l">{{ labels.host }}</div></div>
+      <div class="card"><div class="n">{{ report.summary.middleware.total }}</div><div class="l">{{ labels.middleware }}</div></div>
+      <div class="card"><div class="n">{{ report.summary.k8s.total }}</div><div class="l">K8S</div></div>
+      <div class="card"><div class="n">{{ report.summary.database.total }}</div><div class="l">{{ labels.database }}</div></div>
+      {% if report.summary.component %}
+      <div class="card"><div class="n">{{ report.summary.component.total }}</div><div class="l">{{ labels.component }}</div></div>
+      {% endif %}
+      {% if report.summary.security and report.summary.security.total %}
+      <div class="card bad"><div class="n">{{ report.summary.security.abnormal }}</div><div class="l">{{ '安全异常' if lang != 'en' else 'Security abnormal' }}</div></div>
+      <div class="card warn"><div class="n">{{ report.summary.security.warning }}</div><div class="l">{{ '安全警告' if lang != 'en' else 'Security warning' }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="part">
+    <h2 id="overview">{{ labels.overview }}</h2>
+    <table>
+      <thead><tr><th>{{ labels.type }}</th><th>{{ labels.total }}</th><th>{{ labels.normal }}</th><th>{{ labels.abnormal }}</th></tr></thead>
+      <tbody>
+        <tr><td>{{ labels.host }}</td><td>{{ report.summary.host.total }}</td><td>{{ report.summary.host.normal }}</td><td>{{ report.summary.host.abnormal }}</td></tr>
+        <tr><td>{{ labels.middleware }}</td><td>{{ report.summary.middleware.total }}</td><td>{{ report.summary.middleware.normal }}</td><td>{{ report.summary.middleware.abnormal }}</td></tr>
+        <tr><td>K8S</td><td>{{ report.summary.k8s.total }}</td><td>{{ report.summary.k8s.normal }}</td><td>{{ report.summary.k8s.abnormal }}</td></tr>
+        <tr><td>{{ labels.database }}</td><td>{{ report.summary.database.total }}</td><td>{{ report.summary.database.normal }}</td><td>{{ report.summary.database.abnormal }}</td></tr>
+        {% if report.summary.component %}
+        <tr><td>{{ labels.component }}</td><td>{{ report.summary.component.total }}</td><td>{{ report.summary.component.normal }}</td><td>{{ report.summary.component.abnormal }}</td></tr>
+        {% endif %}
+        {% if report.summary.security and report.summary.security.total %}
+        <tr><td>{{ '安全巡检' if lang != 'en' else 'Security Inspection' }}</td><td>{{ report.summary.security.total }}</td><td>{{ report.summary.security.normal }}</td><td>{{ report.summary.security.abnormal }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ 第一部分：系统巡检 ============ -->
+  <div class="part" id="sys-part">
+    <div class="part-title sys">{{ '系统巡检' if lang != 'en' else 'System Inspection' }}<span class="sub">{{ '主机 / 中间件 / K8S / 数据库 / 组件，异常优先' if lang != 'en' else 'Hosts / Middleware / K8S / Databases / Components, abnormal first' }}</span></div>
+
+    <h3>{{ labels.host }} <span class="chip">{{ report.summary.host.total }}</span>
+      {% if report.summary.host.abnormal %}<span class="chip bad">{{ labels.abnormal }} {{ report.summary.host.abnormal }}</span>{% endif %}
+    </h3>
+    <table class="paged">
+      <thead><tr><th>{{ labels.ip }}</th><th>{{ labels.name }}</th><th>CPU%</th><th>Memory%</th><th>Disk%</th><th>{{ labels.status }}</th><th>{{ labels.abnormal_note }}</th></tr></thead>
+      <tbody>
+        {% for h in report.hosts %}
+        <tr class="{{ 'abnormal' if h.status != '正常' else 'normal' }}">
+          <td>{{ h.ip }}</td>
+          <td>{{ h.name or '-' }}</td>
+          <td>{{ h.cpu }}</td>
+          <td>{{ h.memory }}</td>
+          <td>{{ h.disk }}</td>
+          <td class="status {{ 'bad' if h.status == '异常' else ('warn' if h.status == '警告' else 'ok') }}">{{ labels.normal if h.status == '正常' else (labels.abnormal if h.status == '异常' else h.status) }}</td>
+          <td class="detail-cell"><div class="cellbox">
+            {% if h.abnormal_detail and h.abnormal_detail.alerts %}
+              {% for a in h.abnormal_detail.alerts %}
+              <div class="alert-item {{ 'alert-error' if a.level == 'error' else 'alert-warning' }}">{{ a.message }}</div>
+              {% endfor %}
+            {% elif h.abnormal_detail and h.abnormal_detail.error %}
+              <div class="alert-item alert-error">{{ h.abnormal_detail.error }}</div>
+            {% else %}
+              -
+            {% endif %}
+          </div></td>
+        </tr>
+        {% endfor %}
+        {% if not report.hosts %}
+        <tr><td colspan="7" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h3>{{ labels.middleware }} <span class="chip">{{ report.summary.middleware.total }}</span>
+      {% if report.summary.middleware.abnormal %}<span class="chip bad">{{ labels.abnormal }} {{ report.summary.middleware.abnormal }}</span>{% endif %}
+    </h3>
+    <table class="paged">
+      <thead><tr><th>{{ labels.ip }}</th><th>{{ labels.port }}</th><th>{{ labels.name }}</th><th>{{ labels.status }}</th></tr></thead>
+      <tbody>
+        {% for m in report.middleware %}
+        <tr class="{{ 'abnormal' if m.status != '正常' else 'normal' }}">
+          <td>{{ m.ip }}</td>
+          <td>{{ m.port }}</td>
+          <td>{{ m.name or '-' }}</td>
+          <td class="status {{ 'bad' if m.status == '异常' else ('warn' if m.status == '警告' else 'ok') }}">{{ labels.normal if m.status == '正常' else (labels.abnormal if m.status == '异常' else m.status) }}</td>
+        </tr>
+        {% endfor %}
+        {% if not report.middleware %}
+        <tr><td colspan="4" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h3>K8S <span class="chip">{{ report.summary.k8s.total }}</span>
+      {% if report.summary.k8s.abnormal %}<span class="chip bad">{{ labels.abnormal }} {{ report.summary.k8s.abnormal }}</span>{% endif %}
+    </h3>
+    <table class="paged">
+      <thead><tr><th>{{ labels.cluster }}</th><th>{{ labels.namespace }}</th><th>{{ labels.pod }}</th><th>{{ labels.status }}</th><th>{{ labels.restarts }}</th><th>{{ labels.abnormal_note_k8s }}</th></tr></thead>
+      <tbody>
+        {% for p in report.k8s %}
+        <tr class="{{ 'abnormal' if (p.status != 'Running' or p.restarted_today) else 'normal' }}">
+          <td>{{ p.cluster }}</td>
+          <td>{{ p.namespace }}</td>
+          <td>{{ p.name }}</td>
+          <td class="status {{ 'bad' if (p.status != 'Running' or p.restarted_today) else 'ok' }}">{{ labels.normal if (p.status == 'Running' and not p.restarted_today) else labels.abnormal }}</td>
+          <td>{{ p.restart_count or 0 }}</td>
+          <td class="detail-cell"><div class="cellbox">
+            {% if p.abnormal_detail %}
+              {% if p.abnormal_detail.containers %}
+                {% for c in p.abnormal_detail.containers %}
+                  {% if c.abnormal_display %}
+                  <div class="event-item">{{ c.abnormal_display }}</div>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+              {% if p.abnormal_detail.events %}
+                {% for e in p.abnormal_detail.events[:15] %}
+                <div class="event-item">[{{ e.type }}] {{ e.reason }}: {{ e.message }}</div>
+                {% endfor %}
+              {% endif %}
+              {% if not p.abnormal_detail.containers and not p.abnormal_detail.events %}-{% endif %}
+            {% else %}
+              -
+            {% endif %}
+          </div></td>
+        </tr>
+        {% endfor %}
+        {% if not report.k8s %}
+        <tr><td colspan="6" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h3>{{ labels.database }} <span class="chip">{{ report.summary.database.total }}</span>
+      {% if report.summary.database.abnormal %}<span class="chip bad">{{ labels.abnormal }} {{ report.summary.database.abnormal }}</span>{% endif %}
+    </h3>
+    <table class="paged">
+      <thead><tr><th>{{ labels.host_col }}</th><th>{{ labels.port }}</th><th>{{ labels.type }}</th><th>{{ labels.status }}</th><th>{{ labels.abnormal_note }}</th></tr></thead>
+      <tbody>
+        {% for db in report.databases %}
+        <tr class="{{ 'abnormal' if db.status != '正常' else 'normal' }}">
+          <td>{{ db.host }}</td>
+          <td>{{ db.port }}</td>
+          <td>{{ db.type }}</td>
+          <td class="status {{ 'bad' if db.status == '异常' else ('warn' if db.status == '警告' else 'ok') }}">{{ labels.normal if db.status == '正常' else (labels.abnormal if db.status == '异常' else db.status) }}</td>
+          <td class="detail-cell"><div class="cellbox">
+            {% if db.abnormal_detail and db.abnormal_detail.alerts %}
+              {% for a in db.abnormal_detail.alerts %}
+              <div class="alert-item {{ 'alert-error' if a.level == 'error' else 'alert-warning' }}">{{ a.message }}</div>
+              {% endfor %}
+            {% endif %}
+            {% if db.deep_items %}
+              {% for it in db.deep_items %}
+              <div class="event-item">[{{ it.status }}] {{ it.name }}{% if it.detail %}：{{ it.detail }}{% endif %}</div>
+              {% endfor %}
+            {% endif %}
+            {% if not db.abnormal_detail and not db.deep_items %}
+              -
+            {% endif %}
+          </div></td>
+        </tr>
+        {% endfor %}
+        {% if not report.databases %}
+        <tr><td colspan="5" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    {% if report.k8s_cluster %}
+    <h3>K8S · {{ labels.cluster }}</h3>
+    <table>
+      <thead><tr><th>{{ labels.cluster }}</th><th>{{ labels.status }}</th><th>{{ labels.nodes_ready }}</th><th>{{ labels.workloads_not_ready }}</th><th>{{ labels.abnormal_note }}</th></tr></thead>
+      <tbody>
+        {% for cl in report.k8s_cluster %}
+        <tr class="{{ 'abnormal' if cl.status != '正常' else 'normal' }}">
+          <td>{{ cl.cluster }}</td>
+          <td class="status {{ 'bad' if cl.status == '异常' else 'ok' }}">{{ labels.normal if cl.status == '正常' else (labels.abnormal if cl.status == '异常' else cl.status) }}</td>
+          <td>{{ (cl.nodes.ready ~ '/' ~ cl.nodes.total) if cl.nodes else '-' }}</td>
+          <td>{{ cl.workloads.not_ready if cl.workloads else '-' }}</td>
+          <td class="detail-cell"><div class="cellbox">
+            {% if cl.error %}<div class="alert-item alert-error">{{ cl.error }}</div>{% endif %}
+            {% if cl.nodes %}
+              {% for n in cl.nodes['items'] %}{% if not n.ready %}<div class="event-item">节点 {{ n.name }} NotReady（{{ n.roles }}）</div>{% endif %}{% endfor %}
+            {% endif %}
+            {% if cl.workloads %}
+              {% for w in cl.workloads['items'] %}<div class="event-item">{{ w.kind }} {{ w.namespace }}/{{ w.name }} 就绪 {{ w.ready }}/{{ w.desired }}</div>{% endfor %}
+            {% endif %}
+            {% if not cl.error and (not cl.nodes or not cl.workloads) %}-{% endif %}
+          </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if report.components %}
+    <h3>{{ labels.component }} <span class="chip">{{ report.summary.component.total }}</span>
+      {% if report.summary.component.abnormal %}<span class="chip bad">{{ labels.abnormal }} {{ report.summary.component.abnormal }}</span>{% endif %}
+    </h3>
+    <table class="paged">
+      <thead><tr><th>{{ labels.name }}</th><th>{{ labels.comp_type }}</th><th>{{ labels.ip }}</th><th>{{ labels.port }}</th><th>{{ labels.status }}</th><th>{{ labels.comp_item }}</th><th>{{ labels.item_status }}</th><th>{{ labels.comp_detail }}</th></tr></thead>
+      <tbody>
+        {% for c in report.components %}
+        {% set comp_status_display = (labels.normal if c.status == '正常' else (labels.abnormal if c.status == '异常' else c.status)) %}
+        {% if c['items'] %}
+          {% for it in c['items'] %}
+          <tr class="{{ 'abnormal' if it.status == '异常' else ('warning' if it.status == '警告' else ('normal' if c.status == '正常' and it.status == '正常' else '')) }}">
+            <td>{{ c.name }}</td>
+            <td>{{ c.type }}</td>
+            <td>{{ c.host }}</td>
+            <td>{{ c.port }}</td>
+            <td class="status {{ 'bad' if c.status == '异常' else ('warn' if c.status == '警告' else 'ok') }}">{{ comp_status_display }}</td>
+            <td>{{ it.name }}</td>
+            <td class="status {{ 'bad' if it.status == '异常' else ('warn' if it.status == '警告' else 'ok') }}">{{ it.status }}</td>
+            <td class="detail-cell"><div class="cellbox">{{ it.detail or '-' }}</div></td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr class="{{ 'abnormal' if c.status != '正常' else 'normal' }}">
+            <td>{{ c.name }}</td>
+            <td>{{ c.type }}</td>
+            <td>{{ c.host }}</td>
+            <td>{{ c.port }}</td>
+            <td class="status {{ 'bad' if c.status == '异常' else 'ok' }}">{{ comp_status_display }}</td>
+            <td colspan="3" class="detail-cell">{{ c.error or '-' }}</td>
+          </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  <!-- ============ 第二部分：安全巡检 ============ -->
+  <div class="part" id="sec-part">
+    <div class="part-title sec">{{ '安全类巡检' if lang != 'en' else 'Security Inspection' }}<span class="sub">{{ '每日安全巡检清单，异常优先' if lang != 'en' else 'Daily security checklist, abnormal first' }}</span></div>
+
+    {% if report.security and report.security.groups %}
+      <h3>{{ '巡检结果' if lang != 'en' else 'Results' }}
+        <span class="chip">{{ report.summary.security.total }}</span>
+        {% if report.summary.security.abnormal %}<span class="chip bad">{{ '异常' if lang != 'en' else 'Abnormal' }} {{ report.summary.security.abnormal }}</span>{% endif %}
+        {% if report.summary.security.warning %}<span class="chip warn">{{ '警告' if lang != 'en' else 'Warning' }} {{ report.summary.security.warning }}</span>{% endif %}
+        {% if report.summary.security.manual %}<span class="chip">{{ '手动' if lang != 'en' else 'Manual' }} {{ report.summary.security.manual }}</span>{% endif %}
+        <span class="chip">{{ '资产' if lang != 'en' else 'Assets' }} {{ report.summary.security.assets }}</span>
+      </h3>
+      <table class="paged">
+        <thead><tr>
+          <th style="width:150px;">{{ '对象' if lang != 'en' else 'Target' }}</th>
+          <th style="width:92px;">{{ '分组' if lang != 'en' else 'Group' }}</th>
+          <th style="width:96px;">{{ '维度' if lang != 'en' else 'Dimension' }}</th>
+          <th style="width:44px;">#</th>
+          <th>{{ '巡检项' if lang != 'en' else 'Item' }}</th>
+          <th style="width:64px;">{{ '结果' if lang != 'en' else 'Result' }}</th>
+          <th style="width:56px;">{{ '风险' if lang != 'en' else 'Risk' }}</th>
+          <th>{{ '说明' if lang != 'en' else 'Detail' }}</th>
+        </tr></thead>
+        <tbody>
+          {% for g in report.security.groups %}
+            {% for it in g['items'] %}
+            <tr class="{{ 'abnormal' if it.status == '异常' else ('warning' if it.status == '警告' else '') }}">
+              <td>{{ it.asset_label or it.target or it.component or '-' }}</td>
+              <td>{{ g.group }}</td>
+              <td>{{ it.dim or '-' }}</td>
+              <td>{{ it.no }}</td>
+              <td>{{ it.name }}
+                {% if it.auto %}<span class="chip" style="margin-left:4px;">{{ it.auto }}</span>{% endif %}
+              </td>
+              <td class="status {{ 'bad' if it.status == '异常' else ('warn' if it.status == '警告' else 'ok') }}">{{ it.status }}</td>
+              <td>{{ it.risk or '-' }}</td>
+              <td class="detail-cell"><div class="cellbox">
+                {{ it.detail or '-' }}
+                {% if it.method or it.criteria %}
+                <details class="method">
+                  <summary>{{ '检查方法 / 合格标准 / 处置建议' if lang != 'en' else 'Method / Criteria / Remediation' }}</summary>
+                  <pre>{% if it.method %}{{ '检查方法：' if lang != 'en' else 'Method: ' }}{{ it.method }}{% endif %}
+{% if it.criteria %}{{ '合格标准：' if lang != 'en' else 'Criteria: ' }}{{ it.criteria }}{% endif %}
+{% if it.action %}{{ '处置建议：' if lang != 'en' else 'Remediation: ' }}{{ it.action }}{% endif %}</pre>
+                </details>
+                {% endif %}
+              </div></td>
+            </tr>
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="no-data">{{ '本次巡检未包含安全类结果' if lang != 'en' else 'No security results in this run' }}</div>
+    {% endif %}
+  </div>
+
+  <div class="foot">{{ labels.report_title }} · {{ report.generated_at }}</div>
+</div>
+
+<script>
+(function () {
+  function paginate(table) {
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    if (rows.length <= 30) return;
+    var size = 50, page = 1;
+    var bar = document.createElement('div');
+    bar.className = 'pager';
+    bar.innerHTML = '<span class="pg-info"></span>' +
+      '<button class="pg-btn" data-act="first">首页</button>' +
+      '<button class="pg-btn" data-act="prev">上一页</button>' +
+      '<button class="pg-btn" data-act="next">下一页</button>' +
+      '<button class="pg-btn" data-act="last">末页</button>' +
+      '<label class="pg-size">每页 <select class="pg-sel"><option>20</option><option selected>50</option><option>100</option><option>200</option></select> 行</label>';
+    table.parentNode.insertBefore(bar, table.nextSibling);
+    var info = bar.querySelector('.pg-info');
+    var sel = bar.querySelector('.pg-sel');
+    function render() {
+      var pages = Math.max(1, Math.ceil(rows.length / size));
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      var start = (page - 1) * size;
+      rows.forEach(function (r, i) {
+        r.style.display = (i >= start && i < start + size) ? '' : 'none';
+      });
+      info.textContent = '第 ' + page + ' / ' + pages + ' 页（共 ' + rows.length + ' 行）';
+      bar.querySelector('[data-act="first"]').disabled = (page === 1);
+      bar.querySelector('[data-act="prev"]').disabled = (page === 1);
+      bar.querySelector('[data-act="next"]').disabled = (page === pages);
+      bar.querySelector('[data-act="last"]').disabled = (page === pages);
+    }
+    bar.addEventListener('click', function (e) {
+      var act = e.target && e.target.getAttribute ? e.target.getAttribute('data-act') : null;
+      if (!act) return;
+      var pages = Math.max(1, Math.ceil(rows.length / size));
+      if (act === 'first') page = 1;
+      else if (act === 'prev') page = Math.max(1, page - 1);
+      else if (act === 'next') page = Math.min(pages, page + 1);
+      else if (act === 'last') page = pages;
+      render();
+    });
+    sel.addEventListener('change', function (e) {
+      size = parseInt(e.target.value, 10) || 50;
+      page = 1;
+      render();
+    });
+    render();
+  }
+  function init() {
+    Array.prototype.slice.call(document.querySelectorAll('table.paged')).forEach(paginate);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
