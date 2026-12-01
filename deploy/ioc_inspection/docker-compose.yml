@@ -1,0 +1,27 @@
+# 目标 Linux x86 服务器上的部署编排（镜像通过 docker load 导入）
+services:
+  ioc-inspection:
+    image: ioc_inspection:amd64
+    platform: linux/amd64
+    container_name: ioc-inspection
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      FLASK_DEBUG: "false"
+      TZ: Asia/Shanghai
+    volumes:
+      # 敏感运行配置：不打入镜像，与容器同目录挂载
+      - ./config.json:/app/config.json
+      - ./hosts.txt:/app/hosts.txt
+      - ./middleware.txt:/app/middleware.txt
+      - ./databases.txt:/app/databases.txt
+      # 持久化
+      - ./logs:/app/logs
+      - ./report:/app/report
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/config/schedule/status', timeout=8)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
