@@ -1,0 +1,29 @@
+# 报告接收服务（公网部署，建议前面再加 Nginx/Caddy 做 HTTPS）
+name: report_receiver
+
+services:
+  report-receiver:
+    build:
+      context: ../..
+      dockerfile: deploy/report_receiver/Dockerfile
+    image: report-receiver:latest
+    container_name: report-receiver
+    restart: unless-stopped
+    ports:
+      - "${RECEIVER_PORT:-5002}:5002"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5002"
+    volumes:
+      - ${RECEIVER_CONFIG_PATH:-./config.docker.json}:/app/report_receiver/config.json:ro
+      - receiver-data:/app/report_receiver/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  # 挂载 storage：仅报告 HTML 文件（元数据在 MySQL）
+  receiver-data:
