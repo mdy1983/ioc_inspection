@@ -48,7 +48,7 @@ docker compose up -d
 "patrol_report": {
   "enabled": true,
   "receiver_url": "https://patrol.example.com/api/patrol/report",
-  "receiver_api_key": "<与接收端 api_key 相同>",
+  receiver_api_key": "<YOUR_RECEIVER_API_KEY>",
   "only_on_abnormal": true,
   "schedule": {
     "enabled": true,
