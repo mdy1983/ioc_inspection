@@ -1,0 +1,11 @@
+<form class="date-filter" method="get" action="{{ form_action }}">
+  {% if api_key %}
+  <input type="hidden" name="api_key" value="{{ api_key }}">
+  {% endif %}
+  <label class="date-filter-label" for="patrol-date">巡检日期</label>
+  <input type="date" id="patrol-date" name="date" value="{{ filter_date }}" max="{{ today }}" required>
+  {% if not is_today %}
+  <a class="btn-today" href="{{ today_href }}">今天</a>
+  {% endif %}
+</form>
+<script src="{{ url_for('static', filename='ui.js') }}" defer></script>
