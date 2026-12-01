@@ -1,0 +1,30 @@
+# 敏感/运行时文件绝不打入镜像
+config.json
+hosts.txt
+middleware.txt
+databases.txt
+*_state.json
+
+# 构建产物与本地目录
+BAK/
+build/
+dist/
+logs/
+report/
+.git/
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+
+# 其他
+*.tar
+*.tar.gz
+.env
+.env.*
+deploy/report_receiver/
+*.md
