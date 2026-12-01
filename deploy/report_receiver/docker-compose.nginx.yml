@@ -1,0 +1,21 @@
+# 可选：与 report-receiver 一起启 Nginx 终止 HTTPS（公网推荐）
+# 使用: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d
+name: report_receiver
+
+services:
+  report-receiver:
+    ports: []   # 不直接暴露 5002，仅容器内网访问
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: report-receiver-nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      report-receiver:
+        condition: service_healthy
