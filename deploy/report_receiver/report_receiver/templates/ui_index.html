@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>巡检报告中心</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-icon">📊</div>
+        <div>
+          <h1>巡检报告中心</h1>
+          <p class="lead">
+            {% if is_today %}
+            <strong>{{ filter_date }}</strong> 各环境的巡检报告
+            {% else %}
+            查看 <strong>{{ filter_date }}</strong> 各环境的巡检报告
+            {% endif %}
+          </p>
+        </div>
+      </div>
+      {% if sources %}
+      <div class="stats">
+        <div class="stat-pill"><strong>{{ sources|length }}</strong> 个环境有报告</div>
+        {% set ns = namespace(alert=0) %}
+        {% for s in sources %}{% if s.has_issue %}{% set ns.alert = ns.alert + 1 %}{% endif %}{% endfor %}
+        <div class="stat-pill{% if ns.alert %} warn{% endif %}"><strong>{{ ns.alert }}</strong> 有待关注</div>
+      </div>
+      {% endif %}
+    </header>
+
+    <div class="filter-bar">
+      {% include 'ui_date_filter.html' %}
+    </div>
+
+    {% if not sources %}
+    <div class="panel">
+      <div class="empty-state">
+        <div class="icon">📭</div>
+        <p>{{ filter_date }} 暂无巡检报告</p>
+        <p style="margin-top:8px;font-size:0.85rem">可切换日期查询历史，或等待插件推送</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="grid">
+      {% for s in sources %}
+      <a class="source-card{% if s.has_issue %} has-issue{% endif %}" href="/ui/source/{{ s.dir_name | urlencode }}{{ key_query }}">
+        <div class="card-head">
+          <div class="name">{{ s.source_system }}</div>
+          <span class="status-dot" title="{% if s.has_issue %}存在异常{% else %}状态正常{% endif %}"></span>
+        </div>
+        <div class="meta">
+          <span>📁 当日 {{ s.report_count }} 份</span>
+          <span>🕐 {{ s.latest_at }}</span>
+        </div>
+        <div class="tags">
+          {% if s.issues %}
+            {% for i in s.issues %}
+            <span class="badge badge-{{ i.key }}">{{ i.label }} · 异常 {{ i.abnormal }}{% if i.total %}/{{ i.total }}{% endif %}</span>
+            {% endfor %}
+          {% else %}
+            <span class="badge badge-ok">✓ 当日报告无异常</span>
+          {% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>
