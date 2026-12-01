@@ -10,7 +10,7 @@
   "host": "192.168.1.100",
   "port": 3306,
   "user": "patrol",
-  "password": "your_password",
+  "password": "<YOUR_PASSWORD>",
   "database": "patrol_reports",
   "charset": "utf8mb4",
   "ssl_disabled": true,
