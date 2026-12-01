@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ labels.report_title }}</title>
+  <style>
+    body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; margin: 24px; background: #f5f5f5; }
+    .report { max-width: 1200px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    h1 { margin: 0 0 8px 0; font-size: 22px; }
+    .meta { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+    h2 { font-size: 16px; margin: 24px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid #e5e7eb; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f9fafb; font-weight: 600; }
+    tr.abnormal { background: #fef2f2; }
+    tr.normal { background: #f0fdf4; }
+    .detail-cell { font-size: 12px; color: #374151; background: #f9fafb; white-space: pre-wrap; word-break: break-all; }
+    .alert-item { margin: 4px 0; padding: 6px 8px; border-radius: 4px; }
+    .alert-warning { background: #fef3c7; color: #92400e; }
+    .alert-error { background: #fee2e2; color: #b91c1c; }
+    .event-item { margin: 2px 0; font-size: 12px; }
+    .no-data { color: #9ca3af; text-align: center; padding: 16px; }
+  </style>
+</head>
+<body>
+  <div class="report">
+    <h1>{{ labels.report_title }}</h1>
+    <p class="meta">{{ labels.generated_at }}: {{ report.generated_at }}</p>
+
+    <h2>{{ labels.overview }}</h2>
+    <table>
+      <thead><tr><th>{{ labels.type }}</th><th>{{ labels.total }}</th><th>{{ labels.normal }}</th><th>{{ labels.abnormal }}</th></tr></thead>
+      <tbody>
+        <tr><td>{{ labels.host }}</td><td>{{ report.summary.host.total }}</td><td>{{ report.summary.host.normal }}</td><td>{{ report.summary.host.abnormal }}</td></tr>
+        <tr><td>{{ labels.middleware }}</td><td>{{ report.summary.middleware.total }}</td><td>{{ report.summary.middleware.normal }}</td><td>{{ report.summary.middleware.abnormal }}</td></tr>
+        <tr><td>K8S</td><td>{{ report.summary.k8s.total }}</td><td>{{ report.summary.k8s.normal }}</td><td>{{ report.summary.k8s.abnormal }}</td></tr>
+        <tr><td>{{ labels.database }}</td><td>{{ report.summary.database.total }}</td><td>{{ report.summary.database.normal }}</td><td>{{ report.summary.database.abnormal }}</td></tr>
+      </tbody>
+    </table>
+
+    <h2>{{ labels.host }}</h2>
+    <table>
+      <thead><tr><th>{{ labels.ip }}</th><th>{{ labels.name }}</th><th>CPU%</th><th>Memory%</th><th>Disk%</th><th>{{ labels.status }}</th><th>{{ labels.abnormal_note }}</th></tr></thead>
+      <tbody>
+        {% for h in report.hosts %}
+        <tr class="{{ 'abnormal' if h.status != '正常' else 'normal' }}">
+          <td>{{ h.ip }}</td>
+          <td>{{ h.name or '-' }}</td>
+          <td>{{ h.cpu }}</td>
+          <td>{{ h.memory }}</td>
+          <td>{{ h.disk }}</td>
+          <td>{{ labels.normal if h.status == '正常' else (labels.abnormal if h.status == '异常' else h.status) }}</td>
+          <td class="detail-cell">
+            {% if h.abnormal_detail and h.abnormal_detail.alerts %}
+              {% for a in h.abnormal_detail.alerts %}
+              <div class="alert-item {{ 'alert-error' if a.level == 'error' else 'alert-warning' }}">{{ a.message }}</div>
+              {% endfor %}
+            {% elif h.abnormal_detail and h.abnormal_detail.error %}
+              <div class="alert-item alert-error">{{ h.abnormal_detail.error }}</div>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not report.hosts %}
+        <tr><td colspan="7" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h2>{{ labels.middleware }}</h2>
+    <table>
+      <thead><tr><th>{{ labels.ip }}</th><th>{{ labels.port }}</th><th>{{ labels.name }}</th><th>{{ labels.status }}</th></tr></thead>
+      <tbody>
+        {% for m in report.middleware %}
+        <tr class="{{ 'abnormal' if m.status != '正常' else 'normal' }}">
+          <td>{{ m.ip }}</td>
+          <td>{{ m.port }}</td>
+          <td>{{ m.name or '-' }}</td>
+          <td>{{ labels.normal if m.status == '正常' else (labels.abnormal if m.status == '异常' else m.status) }}</td>
+        </tr>
+        {% endfor %}
+        {% if not report.middleware %}
+        <tr><td colspan="4" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h2>K8S</h2>
+    <table>
+      <thead><tr><th>{{ labels.cluster }}</th><th>{{ labels.namespace }}</th><th>{{ labels.pod }}</th><th>{{ labels.status }}</th><th>{{ labels.restarts }}</th><th>{{ labels.abnormal_note_k8s }}</th></tr></thead>
+      <tbody>
+        {% for p in report.k8s %}
+        <tr class="{{ 'abnormal' if (p.status != 'Running' or p.restarted_today) else 'normal' }}">
+          <td>{{ p.cluster }}</td>
+          <td>{{ p.namespace }}</td>
+          <td>{{ p.name }}</td>
+          <td>{{ labels.normal if (p.status == 'Running' and not p.restarted_today) else labels.abnormal }}</td>
+          <td>{{ p.restart_count or 0 }}</td>
+          <td class="detail-cell">
+            {% if p.abnormal_detail %}
+              {% if p.abnormal_detail.containers %}
+                {% for c in p.abnormal_detail.containers %}
+                  {% if c.abnormal_display %}
+                  <div class="event-item">{{ c.abnormal_display }}</div>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+              {% if p.abnormal_detail.events %}
+                {% for e in p.abnormal_detail.events[:15] %}
+                <div class="event-item">[{{ e.type }}] {{ e.reason }}: {{ e.message }}</div>
+                {% endfor %}
+              {% endif %}
+              {% if not p.abnormal_detail.containers and not p.abnormal_detail.events %}-{% endif %}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not report.k8s %}
+        <tr><td colspan="6" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <h2>{{ labels.database }}</h2>
+    <table>
+      <thead><tr><th>{{ labels.host_col }}</th><th>{{ labels.port }}</th><th>{{ labels.type }}</th><th>{{ labels.status }}</th><th>{{ labels.abnormal_note }}</th></tr></thead>
+      <tbody>
+        {% for db in report.databases %}
+        <tr class="{{ 'abnormal' if db.status != '正常' else 'normal' }}">
+          <td>{{ db.host }}</td>
+          <td>{{ db.port }}</td>
+          <td>{{ db.type }}</td>
+          <td>{{ labels.normal if db.status == '正常' else (labels.abnormal if db.status == '异常' else db.status) }}</td>
+          <td class="detail-cell">
+            {% if db.abnormal_detail and db.abnormal_detail.alerts %}
+              {% for a in db.abnormal_detail.alerts %}
+              <div class="alert-item {{ 'alert-error' if a.level == 'error' else 'alert-warning' }}">{{ a.message }}</div>
+              {% endfor %}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not report.databases %}
+        <tr><td colspan="5" class="no-data">{{ labels.no_data }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>
