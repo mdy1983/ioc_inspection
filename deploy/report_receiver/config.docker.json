@@ -9,7 +9,7 @@
     "host": "<RECEIVER_HOST>",
     "port": 3306,
     "user": "root",
-    "password": "MyStrongP@ssw0rd123!",
+    "password": "<YOUR_DB_PASSWORD>",
     "database": "patrol_reports",
     "charset": "utf8mb4",
     "ssl_disabled": true,
