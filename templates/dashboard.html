@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>{{ dashboard_title or "运维巡检仪表盘" }}</title>
+
+<style>
+body {
+  background:#f5f7fa;
+  font-family: Microsoft YaHei, Arial;
+}
+.container {
+  max-width:1400px;
+  margin:auto;
+}
+.header {
+  background:linear-gradient(135deg,#2c3e50,#34495e);
+  color:#fff;
+  padding:30px;
+  text-align:center;
+}
+.kpi-section-title {
+  padding:24px 24px 8px;
+  font-size:20px;
+  font-weight:600;
+  color:#111827;
+}
+.kpi-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:24px;
+  padding:0 24px 24px;
+}
+.kpi-card {
+  background:#fff;
+  padding:20px 24px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(15,23,42,.06);
+  border:1px solid #e5e7eb;
+}
+.kpi-label {
+  font-size:14px;
+  color:#9ca3af;
+  margin-bottom:12px;
+}
+.kpi-number {
+  font-size:40px;
+  font-weight:700;
+  color:#111827;
+  margin-bottom:6px;
+}
+.kpi-subtext {
+  font-size:13px;
+  color:#9ca3af;
+}
+.kpi-badge {
+  display:inline-block;
+  margin-top:18px;
+  padding:4px 14px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:500;
+}
+.kpi-badge--ok {
+  background:#ecfdf3;
+  color:#15803d;
+}
+.kpi-badge--warn {
+  background:#fef2f2;
+  color:#b91c1c;
+}
+.kpi-badge--info {
+  background:#eff6ff;
+  color:#1d4ed8;
+}
+.section-switch {
+  padding:16px 24px 8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+.toolbar-left {
+  display:flex;
+  gap:8px;
+}
+.toolbar-right {
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.inspection-status {
+  font-size:13px;
+  color:#6b7280;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.status-indicator {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#9ca3af;
+}
+.status-indicator.active {
+  background:#10b981;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity:1; }
+  50% { opacity:.5; }
+}
+.btn-inspect {
+  padding:6px 16px;
+  border-radius:6px;
+  border:none;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  transition:all .2s;
+}
+.btn-inspect-start {
+  background:#10b981;
+  color:#fff;
+}
+.btn-inspect-start:hover {
+  background:#059669;
+}
+.btn-inspect-stop {
+  background:#ef4444;
+  color:#fff;
+}
+.btn-inspect-stop:hover {
+  background:#dc2626;
+}
+.btn-inspect:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+.tab-btn {
+  padding:6px 14px;
+  border-radius:999px;
+  border:1px solid #e5e7eb;
+  background:#fff;
+  font-size:13px;
+  cursor:pointer;
+  color:#4b5563;
+}
+.tab-btn:hover {
+  border-color:#2563eb;
+  color:#2563eb;
+}
+.tab-btn--active {
+  background:#2563eb;
+  color:#fff;
+  border-color:#2563eb;
+}
+.table-wrapper {
+  padding:0 24px 24px;
+}
+table {
+  width:100%;
+  border-collapse:collapse;
+  background:#fff;
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 10px 25px rgba(15,23,42,.04);
+}
+thead {
+  background:#f9fafb;
+}
+th {
+  font-size:13px;
+  color:#6b7280;
+  padding:14px 16px;
+  text-align:left;
+  font-weight:600;
+  border-bottom:2px solid #e5e7eb;
+}
+th.sortable.sort-by-status {
+  cursor:pointer;
+  user-select:none;
+}
+th.sortable.sort-by-status:hover {
+  color:#2563eb;
+}
+th .sort-arrow {
+  margin-left:4px;
+  font-size:12px;
+  opacity:.8;
+}
+td {
+  font-size:13px;
+  color:#111827;
+  padding:14px 16px;
+  border-bottom:1px solid #e5e7eb;
+}
+tr:last-child td {
+  border-bottom:none;
+}
+tr:nth-child(even) td {
+  background:#f9fafb;
+}
+tr:hover td {
+  background:#f3f4f6;
+}
+.status-pill {
+  display:inline-block;
+  padding:4px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:500;
+}
+.status-pill--ok {
+  background:#ecfdf3;
+  color:#15803d;
+}
+.status-pill--warn {
+  background:#fef2f2;
+  color:#b91c1c;
+}
+.status-pill--warning {
+  background:#fef3c7;
+  color:#b45309;
+}
+.header button {
+  padding:8px 16px;
+  margin:0 4px;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  cursor:pointer;
+  font-size:14px;
+  transition:all .2s;
+}
+.header button:hover {
+  background:rgba(255,255,255,.2);
+  border-color:rgba(255,255,255,.5);
+}
+.header button.active {
+  background:rgba(255,255,255,.25);
+  border-color:rgba(255,255,255,.6);
+}
+.charts-container {
+  display:none;
+  padding:24px;
+}
+.charts-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(400px,1fr));
+  gap:24px;
+  margin-bottom:24px;
+}
+.chart-card {
+  background:#fff;
+  padding:24px;
+  border-radius:16px;
+  box-shadow:0 10px 25px rgba(15,23,42,.04);
+  border:1px solid #e5e7eb;
+}
+.chart-title {
+  font-size:16px;
+  font-weight:600;
+  color:#111827;
+  margin-bottom:20px;
+}
+.chart-wrapper {
+  position:relative;
+  height:300px;
+}
+.chart-wrapper-large {
+  height:400px;
+}
+.loading-overlay {
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  bottom:0;
+  background:rgba(0,0,0,.5);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+.loading-content {
+  background:#fff;
+  padding:32px 48px;
+  border-radius:16px;
+  text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.loading-spinner {
+  width:48px;
+  height:48px;
+  border:4px solid #e5e7eb;
+  border-top-color:#2563eb;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+  margin:0 auto 16px;
+}
+@keyframes spin {
+  to { transform:rotate(360deg); }
+}
+.loading-text {
+  font-size:16px;
+  color:#111827;
+  font-weight:500;
+}
+.modal-overlay {
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  bottom:0;
+  background:rgba(0,0,0,.5);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:10000;
+}
+.modal-content {
+  background:#fff;
+  border-radius:16px;
+  padding:0;
+  max-width:800px;
+  width:90%;
+  max-height:90vh;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+  display:flex;
+  flex-direction:column;
+}
+.modal-header {
+  padding:24px;
+  border-bottom:1px solid #e5e7eb;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.modal-title {
+  font-size:20px;
+  font-weight:600;
+  color:#111827;
+}
+.modal-close {
+  background:none;
+  border:none;
+  font-size:24px;
+  cursor:pointer;
+  color:#6b7280;
+  padding:0;
+  width:32px;
+  height:32px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:6px;
+}
+.modal-close:hover {
+  background:#f3f4f6;
+  color:#111827;
+}
+.modal-body {
+  padding:24px;
+  overflow-y:auto;
+  flex:1;
+}
+.detail-section {
+  margin-bottom:24px;
+}
+.detail-section-title {
+  font-size:16px;
+  font-weight:600;
+  color:#111827;
+  margin-bottom:12px;
+  padding-bottom:8px;
+  border-bottom:2px solid #e5e7eb;
+}
+.detail-item {
+  display:flex;
+  padding:12px 0;
+  border-bottom:1px solid #f3f4f6;
+}
+.detail-label {
+  font-weight:500;
+  color:#6b7280;
+  width:120px;
+  flex-shrink:0;
+}
+.detail-value {
+  color:#111827;
+  flex:1;
+}
+.alert-item {
+  padding:12px;
+  border-radius:8px;
+  margin-bottom:8px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.alert-warning {
+  background:#fef3c7;
+  border-left:4px solid #f59e0b;
+  color:#92400e;
+}
+.alert-error {
+  background:#fee2e2;
+  border-left:4px solid #ef4444;
+  color:#991b1b;
+}
+table tbody tr {
+  cursor:pointer;
+  transition:background-color .2s;
+}
+table tbody tr:hover {
+  background:#f3f4f6 !important;
+}
+.config-toolbar { margin-bottom:16px; }
+.config-form-inline { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+.config-form-inline input, .config-form-inline select { padding:6px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:13px; }
+.config-batch { margin-bottom:12px; }
+.config-batch textarea { padding:8px; border:1px solid #d1d5db; border-radius:6px; font-size:13px; font-family:inherit; }
+.config-table-wrap { overflow-x:auto; }
+.config-table-wrap .data-table { width:100%; }
+.config-table-wrap td, .config-table-wrap th { padding:10px 12px; }
+.config-table-wrap .btn-del { padding:4px 10px; font-size:12px; background:#ef4444; color:#fff; border:none; border-radius:4px; cursor:pointer; }
+.config-table-wrap .btn-del:hover { background:#dc2626; }
+.config-table-wrap .btn-edit { padding:4px 10px; font-size:12px; background:#6b7280; color:#fff; border:none; border-radius:4px; cursor:pointer; margin-right:6px; }
+.config-table-wrap .btn-edit:hover { background:#4b5563; }
+
+/* 配置管理弹窗 */
+#config-manage-modal.modal-overlay { align-items:center; justify-content:center; backdrop-filter:saturate(1.1) blur(6px); }
+#config-manage-modal .modal-content {
+  max-width:920px;
+  width:min(96vw, 920px);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 25px 50px -12px rgba(15,23,42,.28);
+  border:1px solid rgba(226,232,240,.95);
+}
+#config-manage-modal .modal-header {
+  padding:18px 22px;
+  background:linear-gradient(135deg,#f8fafc 0%,#fff 55%);
+  border-bottom:1px solid #e2e8f0;
+}
+#config-manage-modal .modal-title { font-size:18px; font-weight:600; letter-spacing:-.02em; color:#0f172a; }
+#config-manage-modal .modal-body {
+  padding:18px 22px 26px;
+  background:#f1f5f9;
+}
+#config-manage-modal .config-theme-row {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+  padding:14px 16px;
+  background:#fff;
+  border-radius:12px;
+  border:1px solid #e2e8f0;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+}
+#config-manage-modal .config-theme-row input[type="text"] {
+  flex:1;
+  min-width:200px;
+  padding:8px 12px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  font-size:13px;
+}
+#config-manage-modal .config-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin-bottom:16px;
+  padding:6px;
+  background:#fff;
+  border-radius:12px;
+  border:1px solid #e2e8f0;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+}
+#config-manage-modal .config-tab-btn {
+  padding:8px 14px;
+  border:none;
+  background:transparent;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:500;
+  color:#64748b;
+  transition:background .15s,color .15s;
+}
+#config-manage-modal .config-tab-btn:hover { background:#f1f5f9; color:#334155; }
+#config-manage-modal .config-tab-btn.active {
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(37,99,235,.35);
+}
+#config-manage-modal .config-tabs > .btn-inspect { margin-left:auto; }
+#config-manage-modal .config-tab-panel {
+  background:#fff;
+  border-radius:12px;
+  border:1px solid #e2e8f0;
+  padding:18px 20px;
+  box-shadow:0 1px 3px rgba(15,23,42,.06);
+}
+#config-manage-modal .config-toolbar { margin-bottom:0; }
+#config-manage-modal .config-form-inline input,
+#config-manage-modal .config-form-inline select {
+  border-color:#cbd5e1;
+  border-radius:8px;
+  padding:8px 10px;
+}
+#config-manage-modal .config-form-inline input:focus,
+#config-manage-modal .config-form-inline select:focus,
+#config-manage-modal .config-batch textarea:focus,
+#config-manage-modal textarea:focus,
+#config-manage-modal input[type="text"]:focus,
+#config-manage-modal input[type="password"]:focus,
+#config-manage-modal input[type="number"]:focus,
+#config-manage-modal input[type="time"]:focus {
+  outline:none;
+  border-color:#3b82f6;
+  box-shadow:0 0 0 3px rgba(59,130,246,.18);
+}
+#config-manage-modal .config-batch textarea {
+  border-radius:8px;
+  border-color:#cbd5e1;
+}
+#config-manage-modal .config-table-wrap {
+  margin-top:14px;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+  background:#fafafa;
+}
+#config-manage-modal .config-table-wrap .data-table thead th {
+  background:#f8fafc;
+  font-weight:600;
+  font-size:12px;
+  color:#64748b;
+  border-bottom:1px solid #e2e8f0;
+}
+#config-manage-modal .config-table-wrap .data-table tbody td { border-color:#f1f5f9; }
+#config-manage-modal .config-tab-panel label { font-size:13px; font-weight:500; color:#374151; }
+
+/* K8S 命名空间子弹窗 */
+#k8s-cluster-ns-modal .modal-content { border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 20px 40px rgba(15,23,42,.18); }
+#k8s-cluster-ns-modal .modal-body { padding-top:12px; }
+#k8s-cluster-ns-status { min-height:1.2em; }
+#k8s-cluster-ns-checkboxes {
+  padding:12px;
+  background:#f8fafc;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+}
+
+/* ---------- 安全类巡检面板 ---------- */
+#security-panel {
+  margin-top:18px;
+  padding:18px 20px;
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  background:#f8fafc;
+}
+#security-panel .sec-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+#security-panel .sec-title { font-size:15px; font-weight:600; color:#0f172a; }
+#security-panel .sec-sub { font-size:12px; color:#64748b; }
+#security-panel .sec-chip {
+  display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px;
+  font-size:12px; font-weight:500; border:1px solid transparent;
+}
+#security-panel .sec-chip--ok { background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+#security-panel .sec-chip--warn { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+#security-panel .sec-chip--bad { background:#fef2f2; color:#b91c1c; border-color:#fecaca; }
+#security-panel .sec-chip--total { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+#security-panel .sec-filter {
+  padding:4px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#fff;
+  font-size:12px; color:#475569; cursor:pointer;
+}
+#security-panel .sec-filter.active { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+#security-panel .sec-group {
+  margin-top:14px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; overflow:hidden;
+}
+#security-panel .sec-group-body { max-height:460px; overflow-y:auto; }
+#security-panel .sec-group-head {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:10px 14px; background:#f1f5f9; border-bottom:1px solid #e2e8f0;
+}
+#security-panel .sec-group-name { font-size:13px; font-weight:600; color:#1e293b; }
+#security-panel .sec-group-sub { font-size:12px; color:#64748b; }
+#security-panel .sec-item { padding:10px 14px; border-left:4px solid transparent; border-bottom:1px solid #f1f5f9; }
+#security-panel .sec-item:last-child { border-bottom:none; }
+#security-panel .sec-item--bad { border-left-color:#dc2626; background:#fffafa; }
+#security-panel .sec-item--warn { border-left-color:#d97706; background:#fffdf6; }
+#security-panel .sec-item--ok { border-left-color:#10b981; }
+#security-panel .sec-item-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#security-panel .sec-idx {
+  min-width:26px; text-align:center; font-size:11px; color:#64748b;
+  background:#f1f5f9; border-radius:5px; padding:1px 5px;
+}
+#security-panel .sec-name { font-size:13px; font-weight:600; color:#0f172a; }
+#security-panel .sec-meta { font-size:11px; color:#94a3b8; }
+#security-panel .sec-status { margin-left:auto; }
+#security-panel .sec-detail {
+  margin-top:5px; font-size:12px; color:#475569; line-height:1.6;
+  white-space:pre-wrap; word-break:break-word;
+}
+#security-panel .sec-more { margin-top:6px; }
+#security-panel .sec-more summary {
+  cursor:pointer; font-size:11px; color:#64748b; list-style:none; display:inline-block;
+}
+#security-panel .sec-more summary::-webkit-details-marker { display:none; }
+#security-panel .sec-more summary::before { content:"▸ "; }
+#security-panel .sec-more[open] summary::before { content:"▾ "; }
+#security-panel .sec-more-body {
+  margin-top:6px; padding:8px 10px; background:#f8fafc; border-radius:8px;
+  font-size:11px; color:#64748b; line-height:1.7;
+}
+#security-panel .sec-empty { padding:24px; text-align:center; color:#94a3b8; font-size:13px; }
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 标题 -->
+  <div class="header">
+    <h1 id="dashboard-title" data-i18n="title" data-dashboard-title="{{ dashboard_title or '运维巡检仪表盘' }}">{{ dashboard_title or "运维巡检仪表盘" }}</h1>
+    <div data-i18n="subtitle">实时监控 · 数据可视化 · 运维决策支持</div>
+    <br>
+    <button onclick="switchLang('zh')" id="btn-lang-zh" class="active" data-i18n="btn_lang_zh">中文</button>
+    <button onclick="switchLang('en')" id="btn-lang-en" data-i18n="btn_lang_en">EN</button>
+    <button onclick="toggleCharts()" id="btn-charts" data-i18n="btn_charts">📊 统计图表</button>
+    <button onclick="openConfigManage()" id="btn-config-manage" data-i18n="btn_config_manage">⚙️ 配置管理</button>
+    <button onclick="openDiscoverModal()" id="btn-discover" data-i18n="btn_discover">🔎 自动探测</button>
+  </div>
+
+  <!-- 核心指标概览 -->
+  <div class="kpi-section-title" data-i18n="core_overview_title">核心指标概览</div>
+  <div class="kpi-grid">
+    <!-- 主机总数 -->
+    <div class="kpi-card">
+      <div class="kpi-label" data-i18n="host_total_label">巡检主机总数</div>
+      <div class="kpi-number" id="kpi-host-total-number">0</div>
+      <div class="kpi-subtext" id="kpi-host-subtext">台服务器 · 正常率 100%</div>
+      <div class="kpi-badge kpi-badge--ok" id="kpi-host-badge">全部正常运行</div>
+    </div>
+    <!-- 中间件总数 -->
+    <div class="kpi-card">
+      <div class="kpi-label" data-i18n="middleware_total_label">中间件总数</div>
+      <div class="kpi-number" id="kpi-middleware-total-number">0</div>
+      <div class="kpi-subtext" id="kpi-middleware-subtext">个组件 · 正常率 100%</div>
+      <div class="kpi-badge kpi-badge--ok" id="kpi-middleware-badge">无异常</div>
+    </div>
+    <!-- K8S 服务总数 -->
+    <div class="kpi-card">
+      <div class="kpi-label" data-i18n="k8s_total_label">K8S服务总数</div>
+      <div class="kpi-number" id="kpi-k8s-total-number">0</div>
+      <div class="kpi-subtext" id="kpi-k8s-subtext">个服务 · 正常率 100%</div>
+      <div class="kpi-badge kpi-badge--info" id="kpi-k8s-badge">全部运行中</div>
+    </div>
+    <!-- 数据库总数 -->
+    <div class="kpi-card">
+      <div class="kpi-label" data-i18n="database_total_label">数据库总数</div>
+      <div class="kpi-number" id="kpi-database-total-number">0</div>
+      <div class="kpi-subtext" id="kpi-database-subtext">个数据库 · 正常率 100%</div>
+      <div class="kpi-badge kpi-badge--info" id="kpi-database-badge">全部正常</div>
+    </div>
+  </div>
+
+  <!-- 切换 -->
+  <div class="section-switch">
+    <div class="toolbar-left">
+      <button onclick="setTab('host')" id="tab-host" class="tab-btn tab-btn--active" data-i18n="btn_hosts">主机</button>
+      <button onclick="setTab('middleware')" id="tab-middleware" class="tab-btn" data-i18n="btn_middleware">中间件</button>
+      <button onclick="setTab('k8s')" id="tab-k8s" class="tab-btn" data-i18n="btn_k8s">K8S</button>
+      <button onclick="setTab('database')" id="tab-database" class="tab-btn" data-i18n="btn_database">数据库</button>
+      <button onclick="setTab('security')" id="tab-security" class="tab-btn" data-i18n="btn_security_tab">安全巡检</button>
+    </div>
+    <div class="toolbar-right">
+      <div class="inspection-status" id="inspection-status" style="display:none;">
+        <div class="status-indicator" id="status-indicator"></div>
+        <span id="status-text" data-i18n="status_inspecting">巡检中...</span>
+      </div>
+      <button onclick="exportReport('html')" class="btn-inspect" data-i18n="btn_export_html">导出 HTML</button>
+      <button onclick="exportReport('xlsx')" class="btn-inspect" data-i18n="btn_export_xlsx">导出 Excel</button>
+      <div id="inspect-mode-select" style="display:inline-flex;align-items:center;gap:12px;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;">
+        <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" name="inspect-mode" value="normal" checked> <span data-i18n="btn_normal_inspect">普通巡检</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" name="inspect-mode" value="deep"> <span data-i18n="btn_deep_inspect">深度巡检</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" name="inspect-mode" value="security"> <span data-i18n="btn_security_tab">安全巡检</span></label>
+      </div>
+      <button onclick="startInspection()" id="btn-start-inspect" class="btn-inspect btn-inspect-start" data-i18n="btn_start_inspect">开始巡检</button>
+      <button onclick="stopInspection(true)" id="btn-stop-inspect" class="btn-inspect btn-inspect-stop" data-i18n="btn_stop_inspect" style="display:none;">停止巡检</button>
+    </div>
+  </div>
+
+  <!-- 表格 -->
+  <div class="table-wrapper" id="table-wrapper">
+    <div id="table-host">
+      <table id="host-table"></table>
+    </div>
+
+    <div id="table-middleware" style="display:none">
+      <table id="middleware-table"></table>
+      <div id="component-subsection" style="display:none;margin-top:24px;">
+        <div style="font-size:16px;font-weight:600;color:#111827;margin:8px 0 12px 0;" data-i18n="component_section_title">组件巡检（按《巡检报告-组件状态检查》清单深度检查）</div>
+        <table id="component-table"></table>
+      </div>
+    </div>
+
+    <div id="table-k8s" style="display:none">
+      <table id="k8s-table"></table>
+    </div>
+
+    <div id="table-database" style="display:none">
+      <table id="database-table"></table>
+      <div id="slowsql-panel" style="display:none;margin-top:16px;padding:14px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;"></div>
+    </div>
+
+    <div id="table-security" style="display:none">
+      <!-- 安全类巡检结果（每日安全巡检清单） -->
+      <div id="security-panel" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- 统计图表 -->
+  <div class="charts-container" id="charts-container">
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_host_status">主机状态分布</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-host-status"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_middleware_status">中间件状态分布</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-middleware-status"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_k8s_status">K8S服务状态分布</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-k8s-status"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_database_status">数据库状态分布</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-database-status"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_host_cpu">主机CPU使用率</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-host-cpu"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_host_memory">主机内存使用率</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-host-memory"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_host_disk">主机磁盘使用率</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-host-disk"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_database_conn">数据库连接使用率</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-database-conn"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_database_cache">数据库缓存命中率</div>
+        <div class="chart-wrapper">
+          <canvas id="chart-database-cache"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" data-i18n="chart_overview">整体概览</div>
+        <div class="chart-wrapper chart-wrapper-large">
+          <canvas id="chart-overview"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 主机详情弹窗 -->
+<div class="modal-overlay" id="host-detail-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">主机详情</div>
+      <button class="modal-close" onclick="closeHostDetail()">&times;</button>
+    </div>
+    <div class="modal-body" id="modal-body">
+      <div style="text-align:center;padding:40px;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">加载中...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 配置管理弹窗 -->
+<div class="modal-overlay" id="config-manage-modal" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="config-modal-title" data-i18n="config_manage_title">配置管理</div>
+      <button class="modal-close" onclick="closeConfigManage()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="config-theme-row">
+        <label style="margin-right:8px;" data-i18n="config_theme_title">主题名称</label>
+        <input type="text" id="cfg-dashboard-title" placeholder="运维巡检仪表盘" style="width:280px;padding:6px 10px;">
+        <button type="button" class="btn-inspect" onclick="saveDashboardTitle()" data-i18n="config_save_title">保存</button>
+      </div>
+      <div class="config-tabs">
+        <button type="button" class="config-tab-btn active" data-tab="hosts" onclick="switchConfigTab('hosts')" data-i18n="config_tab_hosts">主机</button>
+        <button type="button" class="config-tab-btn" data-tab="middleware" onclick="switchConfigTab('middleware')" data-i18n="config_tab_middleware">中间件</button>
+        <button type="button" class="config-tab-btn" data-tab="databases" onclick="switchConfigTab('databases')" data-i18n="config_tab_databases">数据库</button>
+        <button type="button" class="config-tab-btn" data-tab="k8s" onclick="switchConfigTab('k8s')" data-i18n="config_tab_k8s">K8S</button>
+        <button type="button" class="config-tab-btn" data-tab="patrol" onclick="switchConfigTab('patrol')" data-i18n="config_tab_patrol">巡检配置</button>
+        <button type="button" class="config-tab-btn" data-tab="thresholds" onclick="switchConfigTab('thresholds')" data-i18n="config_tab_thresholds">阈值设置</button>
+        <button type="button" class="btn-inspect" style="margin-left:auto;" onclick="openResetConfigModal()" data-i18n="config_btn_reset">重置配置</button>
+      </div>
+      <div id="config-tab-hosts" class="config-tab-panel">
+        <div class="config-toolbar">
+          <div class="config-form-inline">
+            <input type="text" id="cfg-host-ip" placeholder="IP" data-i18n-placeholder="config_placeholder_host_ip" style="width:140px;">
+            <input type="text" id="cfg-host-port" placeholder="22" title="SSH端口" style="width:56px;" value="22">
+            <input type="text" id="cfg-host-user" placeholder="账号(可选)" data-i18n-placeholder="config_placeholder_host_user_opt" style="width:100px;">
+            <input type="password" id="cfg-host-pwd" placeholder="密码(可选)" data-i18n-placeholder="config_placeholder_host_pwd_opt" style="width:100px;">
+            <input type="text" id="cfg-host-name" placeholder="名称(可选)" data-i18n-placeholder="config_placeholder_host_name_opt" style="width:100px;">
+            <button type="button" class="btn-inspect" onclick="configAddHost()" data-i18n="config_add">添加</button>
+          </div>
+          <div class="config-batch">
+            <textarea id="cfg-host-batch" placeholder="批量添加，每行：IP 或 IP:端口 或 IP:端口:账号:密码:名称（端口默认22）" data-i18n-placeholder="config_placeholder_host_batch" rows="3" style="width:100%;max-width:400px;"></textarea>
+            <button type="button" class="btn-inspect" onclick="configBatchAddHosts()" data-i18n="config_batch_add">批量添加</button>
+          </div>
+        </div>
+        <div id="cfg-bulk-bar-hosts" class="config-toolbar" style="display:none;align-items:center;gap:10px;">
+          <span style="font-size:13px;color:#374151;" data-i18n="config_bulk_hint">已选择项</span>
+          <button type="button" class="btn-del" id="cfg-bulk-del-hosts" onclick="configBulkDelete('hosts')" data-i18n="config_bulk_delete">批量删除</button>
+        </div>
+        <div class="config-table-wrap">
+          <table class="data-table"><thead><tr>
+            <th style="width:36px;"><input type="checkbox" onclick="configToggleBulk('hosts', this.checked)"></th>
+            <th data-i18n="config_th_ip">IP</th><th data-i18n="config_th_port">端口</th><th data-i18n="config_th_user">账号</th><th data-i18n="config_th_name">名称</th><th data-i18n="config_th_action">操作</th></tr></thead><tbody id="config-host-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="config-tab-middleware" class="config-tab-panel" style="display:none;">
+        <div class="config-toolbar">
+          <div class="config-form-inline">
+            <input type="text" id="cfg-mw-ip" placeholder="IP" data-i18n-placeholder="config_placeholder_mw_ip" style="width:140px;">
+            <input type="text" id="cfg-mw-port" placeholder="端口" data-i18n-placeholder="config_placeholder_mw_port" style="width:80px;">
+            <input type="text" id="cfg-mw-name" placeholder="名称(可选)" data-i18n-placeholder="config_placeholder_mw_name_opt" style="width:100px;">
+            <input type="text" id="cfg-mw-user" placeholder="账号(ES/Nacos 等需认证时填写)" style="width:140px;">
+            <input type="password" id="cfg-mw-pwd" placeholder="密码(可空)" style="width:120px;">
+            <button type="button" class="btn-inspect" onclick="configAutoFetchMiddlewareCredential()" data-i18n="config_mw_auto_cred">自动获取账号密码</button>
+            <button type="button" class="btn-inspect" onclick="configAddMiddleware()" data-i18n="config_add">添加</button>
+          </div>
+          <div class="config-batch">
+            <textarea id="cfg-mw-batch" placeholder="批量添加，每行一个：IP:端口 或 IP:端口:名称" data-i18n-placeholder="config_placeholder_mw_batch" rows="3" style="width:100%;max-width:400px;"></textarea>
+            <button type="button" class="btn-inspect" onclick="configBatchAddMiddleware()" data-i18n="config_batch_add">批量添加</button>
+          </div>
+        </div>
+        <div id="cfg-bulk-bar-middleware" class="config-toolbar" style="display:none;align-items:center;gap:10px;">
+          <span style="font-size:13px;color:#374151;" data-i18n="config_bulk_hint">已选择项</span>
+          <button type="button" class="btn-del" id="cfg-bulk-del-middleware" onclick="configBulkDelete('middleware')" data-i18n="config_bulk_delete">批量删除</button>
+        </div>
+        <div class="config-table-wrap">
+          <table class="data-table"><thead><tr>
+            <th style="width:36px;"><input type="checkbox" onclick="configToggleBulk('middleware', this.checked)"></th>
+            <th data-i18n="config_th_ip">IP</th><th data-i18n="config_th_port">端口</th><th data-i18n="config_th_name">名称</th><th data-i18n="config_th_user">账号</th><th data-i18n="config_th_action">操作</th></tr></thead><tbody id="config-mw-tbody"></tbody></table>
+        </div>
+        <hr style="width:100%;border:none;border-top:1px solid #e2e8f0;margin:18px 0 14px 0;">
+        <div style="font-weight:600;font-size:14px;color:#1e293b;margin:0 0 8px 0;" data-i18n="config_comp_section_title">组件巡检配置（清单深度检查项；自动探测结果也会填入这里）</div>
+        <p style="color:#6b7280;font-size:13px;margin:0 0 12px 0;" data-i18n="config_comp_hint">
+          按《巡检报告-组件状态检查》清单对组件执行深度巡检（MySQL/PostgreSQL 性能与锁、Redis 主从与性能、Elasticsearch 集群与分片、Nacos、Nginx、RocketMQ、XXL-JOB、EMQX、Cassandra）。
+          无法自动探测的细项（备份、快照、大 key 等）会以「手动」列出，请在「手动巡检项」中留待人工填写。
+        </p>
+        <div class="config-toolbar">
+          <div class="config-form-inline">
+            <input type="text" id="cfg-comp-name" placeholder="名称(如:生产MySQL)" style="width:130px;">
+            <select id="cfg-comp-type" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+              <option value="elasticsearch">Elasticsearch</option>
+              <option value="nacos">Nacos</option>
+              <option value="nginx">Nginx</option>
+              <option value="rocketmq">RocketMQ</option>
+              <option value="xxl-job">XXL-JOB</option>
+              <option value="emqx">EMQX</option>
+              <option value="cassandra">Cassandra(SSH nodetool)</option>
+            </select>
+            <input type="text" id="cfg-comp-host" placeholder="主机/IP" style="width:120px;">
+            <input type="text" id="cfg-comp-port" placeholder="端口" style="width:70px;">
+            <input type="text" id="cfg-comp-user" placeholder="账号(可空)" style="width:90px;">
+            <input type="password" id="cfg-comp-pwd" placeholder="密码(可空)" style="width:90px;">
+            <button type="button" class="btn-inspect" id="cfg-comp-add-btn" onclick="configAddComponent()" data-i18n="config_add">添加</button>
+          </div>
+          <div class="config-form-inline">
+            <span style="font-size:12px;color:#6b7280;">节点 SSH 账号(Cassandra/Kafka 等命令型巡检用，与上面的业务协议账号无关；留空则取「配置管理-主机」中该主机的账号)：</span>
+            <input type="text" id="cfg-comp-ssh-user" placeholder="SSH账号" style="width:110px;">
+            <input type="password" id="cfg-comp-ssh-pwd" placeholder="SSH密码(可空)" style="width:120px;">
+            <input type="text" id="cfg-comp-ssh-port" placeholder="SSH端口(默认22)" style="width:110px;">
+          </div>
+          <div class="config-form-inline">
+            <span style="font-size:12px;color:#6b7280;">高级参数(extra JSON，选填)：</span>
+            <input type="text" id="cfg-comp-extra" placeholder='如 {"long_trx_seconds":60} 或 {"admin_url":"http://ip:8080/xxl-job-admin"}' style="flex:1;min-width:280px;font-family:monospace;font-size:12px;">
+            <span style="font-size:12px;color:#6b7280;">手动巡检项(每行：名称|说明，选填)：</span>
+            <input type="text" id="cfg-comp-manual" placeholder="备份是否成功|请填写最近备份结果" style="flex:1;min-width:220px;">
+          </div>
+        </div>
+        <div class="config-table-wrap">
+          <table class="data-table"><thead><tr><th data-i18n="config_th_name">名称</th><th data-i18n="config_comp_th_type">类型</th><th data-i18n="config_th_ip">主机</th><th data-i18n="config_th_port">端口</th><th data-i18n="config_comp_th_enabled">巡检</th><th data-i18n="config_th_action">操作</th></tr></thead><tbody id="config-comp-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="config-tab-databases" class="config-tab-panel" style="display:none;">
+        <div class="config-toolbar">
+          <div class="config-form-inline">
+            <input type="text" id="cfg-db-host" placeholder="IP" data-i18n-placeholder="config_placeholder_db_host" style="width:120px;">
+            <input type="text" id="cfg-db-port" placeholder="端口" data-i18n-placeholder="config_placeholder_db_port" style="width:60px;">
+            <input type="text" id="cfg-db-user" placeholder="账号" data-i18n-placeholder="config_placeholder_db_user" style="width:80px;">
+            <input type="password" id="cfg-db-pwd" placeholder="密码" data-i18n-placeholder="config_placeholder_db_pwd" style="width:90px;">
+            <select id="cfg-db-type"><option value="mysql">MySQL</option><option value="postgresql">PostgreSQL</option><option value="redis">Redis</option></select>
+            <button type="button" class="btn-inspect" onclick="configAddDatabase()" data-i18n="config_add">添加</button>
+          </div>
+          <div class="config-batch">
+            <textarea id="cfg-db-batch" placeholder="批量添加，每行一个：host:port:username:password:type" data-i18n-placeholder="config_placeholder_db_batch" rows="3" style="width:100%;max-width:500px;"></textarea>
+            <button type="button" class="btn-inspect" onclick="configBatchAddDatabases()" data-i18n="config_batch_add">批量添加</button>
+          </div>
+        </div>
+        <div id="cfg-bulk-bar-databases" class="config-toolbar" style="display:none;align-items:center;gap:10px;">
+          <span style="font-size:13px;color:#374151;" data-i18n="config_bulk_hint">已选择项</span>
+          <button type="button" class="btn-del" id="cfg-bulk-del-databases" onclick="configBulkDelete('databases')" data-i18n="config_bulk_delete">批量删除</button>
+        </div>
+        <div class="config-table-wrap">
+          <table class="data-table"><thead><tr>
+            <th style="width:36px;"><input type="checkbox" onclick="configToggleBulk('databases', this.checked)"></th>
+            <th data-i18n="config_th_db_host">主机</th><th data-i18n="config_th_db_port">端口</th><th data-i18n="config_th_db_user">账号</th><th data-i18n="config_th_type">类型</th><th data-i18n="config_th_action">操作</th></tr></thead><tbody id="config-db-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="config-tab-k8s" class="config-tab-panel" style="display:none;">
+        <div class="config-toolbar">
+          <div class="config-form-inline" style="flex-direction:column;align-items:flex-start;">
+            <label data-i18n="config_k8s_name">名称</label>
+            <input type="text" id="cfg-k8s-name" placeholder="my-cluster" data-i18n-placeholder="config_placeholder_k8s_name" style="width:100%;">
+            <label data-i18n="config_k8s_kubeconfig">Kubeconfig 内容</label>
+            <textarea id="cfg-k8s-kubeconfig" rows="8" placeholder="粘贴完整 kubeconfig 内容..." data-i18n-placeholder="config_placeholder_k8s_kubeconfig" style="width:100%;font-family:monospace;"></textarea>
+            <p style="color:#6b7280;font-size:12px;margin:12px 0 0 0;" data-i18n="config_k8s_per_cluster_hint">每个集群一行：左侧下拉可选「巡检全部」或「仅所选」；选「仅所选」后点「选择命名空间」。默认巡检全部。</p>
+            <div style="margin-top:14px;max-width:560px;">
+              <label data-i18n="config_k8s_restart_days" for="cfg-k8s-restart-days">Pod 重启告警判定天数</label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                <input type="number" id="cfg-k8s-restart-days" min="1" max="365" value="3" style="width:88px;padding:6px 8px;border-radius:6px;border:1px solid #d1d5db;">
+                <span style="color:#6b7280;font-size:12px;line-height:1.4;" data-i18n="config_k8s_restart_days_hint">只统计最近 N 天内的重启次数；留空或无效值按 3 天。范围 1–365。</span>
+              </div>
+            </div>
+            <div style="margin-top:14px;max-width:560px;">
+              <label data-i18n="config_k8s_restart_count" for="cfg-k8s-restart-count">Pod 重启次数阈值（次）</label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                <input type="number" id="cfg-k8s-restart-count" min="1" max="10000" value="5" style="width:88px;padding:6px 8px;border-radius:6px;border:1px solid #d1d5db;">
+                <span style="color:#6b7280;font-size:12px;line-height:1.4;" data-i18n="config_k8s_restart_count_hint">例如填 5：只有「最近 N 天内重启次数 ≥ 5」的 Pod 才判异常，其余正常。默认 5。</span>
+              </div>
+            </div>
+            <div style="margin-top:14px;max-width:560px;">
+              <label data-i18n="config_k8s_cert_expiry_days" for="cfg-k8s-cert-expiry-days">K8S 客户端证书到期预警（天）</label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                <input type="number" id="cfg-k8s-cert-expiry-days" min="0" max="365" value="7" style="width:88px;padding:6px 8px;border-radius:6px;border:1px solid #d1d5db;">
+                <span style="color:#6b7280;font-size:12px;line-height:1.4;" data-i18n="config_k8s_cert_expiry_days_hint">kubeconfig 内客户端证书在 N 天内到期或已过期时，与钉钉/JSON 巡检告警一并推送；0 关闭。默认 7。</span>
+              </div>
+            </div>
+            <div style="margin-top:12px;max-width:560px;">
+              <span data-i18n="config_k8s_cert_user_scope">证书检查范围</span>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="radio" name="cfg-k8s-cert-user-scope" id="cfg-k8s-cert-scope-all" value="all" checked>
+                  <span data-i18n="config_k8s_cert_user_scope_all">检查所有用户（users）的客户端证书</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="radio" name="cfg-k8s-cert-user-scope" id="cfg-k8s-cert-scope-admin" value="admin_only">
+                  <span data-i18n="config_k8s_cert_user_scope_admin">仅检查管理员用户（用户名 admin 或 kubernetes-admin）</span>
+                </label>
+              </div>
+              <p style="color:#6b7280;font-size:12px;margin:8px 0 0 0;line-height:1.4;" data-i18n="config_k8s_cert_user_scope_hint">非 YAML 结构、无法解析用户名的证书条目在「仅管理员」模式下会被跳过。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <button type="button" class="btn-inspect" onclick="saveConfigK8s(false)" data-i18n="config_k8s_save">保存配置</button>
+              <button type="button" class="btn-inspect" onclick="addK8sKubeconfig()" data-i18n="config_k8s_add">添加集群</button>
+            </div>
+            <div id="k8s-kubeconfig-list" style="width:100%;margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+      <div id="config-tab-patrol" class="config-tab-panel" style="display:none;">
+        <div class="config-toolbar" style="flex-direction:column;align-items:flex-start;gap:12px;width:100%;max-width:720px;">
+          <p style="color:#6b7280;font-size:14px;margin:0;" data-i18n="config_patrol_hint">调度、钉钉、JSON 与报告推送统一配置。定点：正常/异常都发；间隔：仅异常发送。一次巡检三通道并行，共用额度本轮只计 1 次。</p>
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-schedule-enabled" checked>
+            <label for="cfg-schedule-enabled" data-i18n="config_schedule_enabled">启用定时巡检</label>
+          </div>
+
+          <h4 style="margin:0;font-size:15px;color:#1e293b;" data-i18n="config_schedule_policy_section">调度与额度</h4>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span data-i18n="config_schedule_time_range">巡检时段</span>
+            <input type="number" id="cfg-schedule-start-hour" min="0" max="23" value="9" style="width:56px;padding:6px;"> 时
+            <span>—</span>
+            <input type="number" id="cfg-schedule-end-hour" min="0" max="23" value="20" style="width:56px;padding:6px;"> 时
+            <span style="color:#6b7280;font-size:12px;" data-i18n="config_schedule_time_hint">仅在此时段内执行并允许推送</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="checkbox" id="cfg-schedule-interval-enabled" onchange="updateScheduleIntervalVisibility()">
+            <label for="cfg-schedule-interval-enabled" data-i18n="config_schedule_interval_enabled">启用间隔巡检</label>
+            <span style="color:#6b7280;font-size:12px;" data-i18n="config_schedule_interval_enabled_hint">开启=仅异常发送；关闭=按定点时刻，正常/异常都发</span>
+          </div>
+          <div id="cfg-schedule-interval-row" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span data-i18n="config_schedule_interval_hours">巡检间隔（小时）</span>
+            <input type="number" id="cfg-schedule-interval-hours" min="1" max="24" value="1" style="width:56px;padding:6px;">
+          </div>
+          <div id="cfg-schedule-fixed-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%;">
+            <span data-i18n="config_schedule_fixed_times">定点时刻</span>
+            <input type="text" id="cfg-schedule-fixed-times" value="10:00" placeholder="10:00,14:00" style="flex:1;min-width:160px;padding:6px;font-family:monospace;" data-i18n-placeholder="config_schedule_fixed_times_placeholder">
+            <span style="color:#6b7280;font-size:12px;" data-i18n="config_schedule_fixed_times_hint">多个用逗号分隔；定点模式下正常与异常都会推送</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span data-i18n="config_schedule_max_pushes">每日最多推送次数（共用）</span>
+            <input type="number" id="cfg-schedule-max-pushes" min="0" max="99" value="10" style="width:64px;padding:6px;">
+            <span style="color:#6b7280;font-size:12px;" data-i18n="config_schedule_max_pushes_hint">0 不限制；一次巡检并行发送三通道，本轮成功只计 1 次</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="cfg-schedule-daily-random-enabled" checked>
+              <span data-i18n="config_schedule_daily_random">启用每日随机时间巡检</span>
+            </label>
+            <span data-i18n="config_schedule_daily_window">随机时间窗口</span>
+            <input type="text" id="cfg-schedule-daily-random-start" value="08:00" style="width:72px;padding:6px;font-family:monospace;">
+            <span>-</span>
+            <input type="text" id="cfg-schedule-daily-random-end" value="08:15" style="width:72px;padding:6px;font-family:monospace;">
+            <span style="color:#6b7280;font-size:12px;" data-i18n="config_schedule_daily_random_hint">每天在窗口内随机选一个时刻巡检并把结果发到所有已启用通道（正常与异常都发）</span>
+          </div>
+
+          <hr style="width:100%;border:none;border-top:1px solid #e2e8f0;margin:8px 0;">
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-schedule-export-local" onchange="updateScheduleExportRowVisibility()">
+            <label for="cfg-schedule-export-local" data-i18n="config_schedule_export_local">生成本地 HTML 报告</label>
+          </div>
+          <div id="cfg-schedule-export-row" style="width:100%;display:none;">
+            <label data-i18n="config_schedule_output_dir">报告输出目录</label>
+            <input type="text" id="cfg-schedule-output-dir" value="report" placeholder="report" style="width:100%;padding:8px;margin-top:4px;" data-i18n-placeholder="config_schedule_output_dir_placeholder">
+          </div>
+
+          <hr style="width:100%;border:none;border-top:1px solid #e2e8f0;margin:8px 0;">
+
+          <h4 style="margin:0;font-size:15px;color:#1e293b;" data-i18n="config_schedule_push_section">推送到报告接收服务</h4>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-schedule-push-enabled">
+            <label for="cfg-schedule-push-enabled" data-i18n="config_schedule_push_enabled">启用推送</label>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_schedule_receiver_url">接收端地址</label>
+            <input type="text" id="cfg-schedule-receiver-url" placeholder="https://example.com/api/patrol/report" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:13px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-schedule-only-abnormal" checked>
+            <label for="cfg-schedule-only-abnormal" data-i18n="config_schedule_only_abnormal">仅在有异常时推送</label>
+          </div>
+
+          <hr style="width:100%;border:none;border-top:1px solid #e2e8f0;margin:8px 0;">
+
+          <h4 style="margin:0;font-size:15px;color:#1e293b;" data-i18n="config_alerts_dingtalk_section">钉钉告警</h4>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-dingtalk-enabled">
+            <label for="cfg-dingtalk-enabled" data-i18n="config_dingtalk_enabled">启用钉钉告警</label>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_dingtalk_webhook">机器人 Webhook URL</label>
+            <input type="text" id="cfg-dingtalk-webhook" placeholder="https://oapi.dingtalk.com/robot/send?access_token=..." style="width:100%;padding:8px;margin-top:4px;" data-i18n-placeholder="config_dingtalk_webhook_placeholder">
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_dingtalk_secret">加签 Secret（可选）</label>
+            <input type="text" id="cfg-dingtalk-secret" placeholder="" style="width:100%;padding:8px;margin-top:4px;">
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_dingtalk_report_link">内网报告查看地址（可选）</label>
+            <input type="text" id="cfg-dingtalk-report-link" value="http://<RECEIVER_HOST>:<RECEIVER_PORT>" placeholder="http://<RECEIVER_HOST>:<RECEIVER_PORT>" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:13px;" data-i18n-placeholder="config_dingtalk_report_link_placeholder">
+            <p style="color:#6b7280;font-size:12px;margin:4px 0 0;" data-i18n="config_dingtalk_report_link_hint">告警消息表格下方追加当日报告链接；默认 http://<RECEIVER_HOST>:<RECEIVER_PORT>，留空则从接收端 URL 自动推导</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-dingtalk-at-all">
+            <label for="cfg-dingtalk-at-all" data-i18n="config_dingtalk_at_all">@所有人</label>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_dingtalk_at_mobiles">@指定人（手机号，多个用逗号分隔）</label>
+            <input type="text" id="cfg-dingtalk-at-mobiles" placeholder="13800138000,13900139000" style="width:100%;padding:8px;margin-top:4px;" data-i18n-placeholder="config_dingtalk_at_mobiles_placeholder">
+          </div>
+
+          <hr style="width:100%;border:none;border-top:1px solid #e2e8f0;margin:8px 0;">
+
+          <h4 style="margin:0;font-size:15px;color:#1e293b;" data-i18n="config_alerts_json_section">JSON 告警</h4>
+          <p style="color:#6b7280;font-size:13px;margin:0;line-height:1.5;" data-i18n="config_aw_intro">存在巡检异常时，向下方地址 POST JSON。可与钉钉同时启用。</p>
+          <p style="color:#6b7280;font-size:12px;margin:4px 0 0;line-height:1.5;" data-i18n="config_aw_source_system_hint">JSON 字段 sourceSystem 与「仪表盘标题」（页面左上角/配置中设置）一致，无需单独填写。</p>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfg-aw-enabled">
+            <label for="cfg-aw-enabled" data-i18n="config_aw_enabled">启用 JSON 告警推送</label>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_aw_url">告警接收地址（HTTP POST，空则不发送）</label>
+            <input type="text" id="cfg-aw-url" placeholder="https://example.com/api/alerts" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:13px;">
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;width:100%;">
+            <div style="min-width:160px;">
+              <label data-i18n="config_aw_alert_type">告警类型 alertType</label>
+              <input type="text" id="cfg-aw-alert-type" style="width:100%;padding:8px;margin-top:4px;">
+            </div>
+            <div style="flex:1;min-width:200px;">
+              <label data-i18n="config_aw_title">标题 title</label>
+              <input type="text" id="cfg-aw-title" style="width:100%;padding:8px;margin-top:4px;">
+            </div>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_aw_headers">HTTP 请求头（JSON，如 Authorization）</label>
+            <textarea id="cfg-aw-headers" rows="3" placeholder="{}" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:12px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_aw_payload_extra">附加字段 payload_extra（JSON 对象，深度合并到默认正文）</label>
+            <p style="color:#6b7280;font-size:12px;margin:4px 0 0;line-height:1.45;" data-i18n="config_aw_payload_extra_hint">可在 summary 下增加自定义键；若写 summary.categories，会整段替换默认四类统计（非逐项追加）。</p>
+            <textarea id="cfg-aw-payload-extra" rows="4" placeholder="{}" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:12px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+          </div>
+          <div style="width:100%;">
+            <label data-i18n="config_aw_payload_template">覆盖合并 payload_template（JSON 对象，在 payload_extra 之后再次深度合并，可改结构）</label>
+            <textarea id="cfg-aw-payload-template" rows="4" placeholder="{}" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:12px;border-radius:8px;border:1px solid #cbd5e1;"></textarea>
+          </div>
+
+                    <!-- 深度巡检：独立周期 + 独立机器人 -->
+          <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin:14px 0;background:#f8fafc;">
+            <div style="font-weight:600;font-size:14px;color:#1e293b;margin-bottom:10px;" data-i18n="config_deep_title">深度巡检（独立周期与机器人）</div>
+            <p style="color:#6b7280;font-size:12px;margin:0 0 10px 0;" data-i18n="config_deep_hint">深度巡检包含组件深度巡检与安全巡检；默认机器人仍只发送「开始巡检」结果，深度巡检结果发到下方独立机器人。</p>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <label><input type="checkbox" id="cfg-deep-enabled" checked> <span data-i18n="config_deep_enabled">启用周期深度巡检</span></label>
+              <span data-i18n="config_deep_interval">巡检周期（天）</span>
+              <input type="number" id="cfg-deep-interval-days" min="1" max="365" value="7" style="width:80px;padding:5px 8px;">
+              <span data-i18n="config_deep_hour">执行小时</span>
+              <input type="number" id="cfg-deep-hour" min="0" max="23" value="8" style="width:70px;padding:5px 8px;">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label data-i18n="config_deep_webhook">深度巡检机器人 Webhook</label>
+              <input type="text" id="cfg-deep-webhook" style="width:100%;padding:6px 10px;" placeholder="https://oapi.dingtalk.com/robot/send?access_token=...">
+              <label data-i18n="config_deep_secret">加签 Secret</label>
+              <input type="text" id="cfg-deep-secret" style="width:100%;padding:6px 10px;" placeholder="SEC...">
+              <label><input type="checkbox" id="cfg-deep-at-all"> <span data-i18n="config_deep_at_all">@所有人</span></label>
+              <label data-i18n="config_deep_at_mobiles">@指定手机号（逗号分隔）</label>
+              <input type="text" id="cfg-deep-at-mobiles" style="width:100%;padding:6px 10px;">
+            </div>
+          </div>
+          <button type="button" class="btn-inspect btn-inspect-start" onclick="savePatrolConfig()" data-i18n="config_patrol_save">保存巡检配置</button>
+        </div>
+      </div>
+      <div id="config-tab-thresholds" class="config-tab-panel" style="display:none;">
+        <div class="config-toolbar" style="flex-direction:column;align-items:flex-start;gap:12px;">
+          <p style="color:#6b7280;font-size:14px;margin:0 0 8px 0;" data-i18n="config_thresholds_hint">超过该百分比时主机巡检判定为异常。</p>
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div>
+              <label data-i18n="config_threshold_cpu">CPU 阈值 (%)</label>
+              <input type="number" id="cfg-threshold-cpu" min="0" max="100" value="80" style="width:80px;margin-left:8px;padding:6px 10px;">
+            </div>
+            <div>
+              <label data-i18n="config_threshold_memory">内存阈值 (%)</label>
+              <input type="number" id="cfg-threshold-memory" min="0" max="100" value="80" style="width:80px;margin-left:8px;padding:6px 10px;">
+            </div>
+            <div>
+              <label data-i18n="config_threshold_disk">磁盘/存储阈值 (%)</label>
+              <input type="number" id="cfg-threshold-disk" min="0" max="100" value="85" style="width:80px;margin-left:8px;padding:6px 10px;">
+            </div>
+            <div>
+              <label data-i18n="config_threshold_slow_query">慢 SQL 阈值 (秒)</label>
+              <input type="number" id="cfg-threshold-slow-query" min="0.1" max="3600" step="0.1" value="3" style="width:80px;margin-left:8px;padding:6px 10px;">
+            </div>
+            <div>
+              <label data-i18n="config_threshold_growth">资源增长阈值 (百分点)</label>
+              <input type="number" id="cfg-threshold-growth" min="0" max="100" step="0.1" value="1" style="width:80px;margin-left:8px;padding:6px 10px;">
+            </div>
+          </div>
+          <div style="width:100%;max-width:560px;color:#6b7280;font-size:12px;" data-i18n="config_threshold_growth_hint">
+            CPU / 内存 / 磁盘较上一次巡检上升超过该百分点数时判定为异常；0 表示关闭该项判定。
+          </div>
+          <div style="width:100%;max-width:560px;color:#6b7280;font-size:12px;" data-i18n="config_threshold_slow_query_hint">
+            执行耗时超过该秒数的查询判定为慢 SQL（MySQL/PostgreSQL 按当前执行中查询统计，Redis 按 SLOWLOG）；慢 SQL 列表中的超阈值条目会被标记。
+          </div>
+          <div style="width:100%;max-width:560px;">
+            <label data-i18n="config_threshold_disk_mounts">磁盘巡检挂载点（逗号分隔）</label>
+            <input type="text" id="cfg-threshold-disk-mounts" placeholder="/,/data,/var,/usr,/home" style="width:100%;padding:8px;margin-top:4px;font-family:monospace;font-size:13px;" data-i18n-placeholder="config_threshold_disk_mounts_placeholder">
+          </div>
+          <button type="button" class="btn-inspect btn-inspect-start" onclick="saveThresholdsConfig()" data-i18n="config_save_title">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自动探测弹窗 -->
+<div class="modal-overlay" id="discover-modal" style="display:none;">
+  <div class="modal-content" style="max-width:1000px;width:min(96vw,1000px);">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="discover_title">自动探测</div>
+      <button class="modal-close" onclick="closeDiscoverModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#6b7280;font-size:13px;margin:0 0 14px 0;" data-i18n="discover_hint">
+        填一个探测范围即可开始（支持单 IP、CIDR 如 192.168.1.0/24、末段范围如 10.0.0.1-50，多个用逗号分隔）。
+        主机探测需要账号密码由你填写；探测结果勾选后导入，导入才会参与巡检，不导入即不巡检。
+      </p>
+      <div class="config-form-inline">
+        <span style="font-size:13px;font-weight:600;color:#374151;" data-i18n="discover_targets_label">探测范围</span>
+        <input type="text" id="disc-targets" placeholder="192.168.1.0/24 或 10.0.0.1-10.0.0.50" style="flex:1;min-width:300px;">
+        <input type="text" id="disc-ssh-port" value="22" title="SSH 端口" style="width:56px;">
+        <input type="text" id="disc-ssh-user" placeholder="SSH 账号(root)" style="width:110px;">
+        <input type="password" id="disc-ssh-pwd" placeholder="SSH 密码(由你填写)" style="width:140px;">
+      </div>
+      <div class="config-form-inline">
+        <button type="button" class="btn-inspect btn-inspect-start" onclick="runDiscover('auto')" data-i18n="discover_btn_auto">⚡ 一键探测并导入</button>
+        <button type="button" class="btn-inspect" onclick="runDiscover('hosts')" data-i18n="discover_btn_hosts">探测主机(SSH)</button>
+        <span style="font-size:12px;color:#6b7280;" data-i18n="discover_svc_ports_label">服务端口：</span>
+        <input type="text" id="disc-ports" placeholder="留空=常用端口" style="width:220px;">
+        <button type="button" class="btn-inspect" onclick="runDiscover('services')" data-i18n="discover_btn_services">探测服务端口</button>
+        <button type="button" class="btn-inspect" onclick="runDiscover('k8s')" data-i18n="discover_btn_k8s">探测 K8S(kubeconfig)</button>
+      </div>
+      <div id="disc-status" style="color:#2563eb;font-size:13px;margin:8px 0;min-height:1.2em;"></div>
+      <div class="config-form-inline" style="padding:8px 10px;margin:6px 0;border:1px dashed #cbd5e1;border-radius:8px;">
+        <span style="font-size:13px;font-weight:600;color:#374151;" data-i18n="nacos_cred_title">从 Nacos 自动提取凭据</span>
+        <input type="text" id="disc-nacos-host" placeholder="Nacos 地址(IP)" style="width:130px;">
+        <input type="text" id="disc-nacos-port" value="8848" style="width:70px;">
+        <input type="text" id="disc-nacos-user" placeholder="Nacos 账号" style="width:110px;">
+        <input type="password" id="disc-nacos-pwd" placeholder="Nacos 密码" style="width:120px;">
+        <button type="button" class="btn-inspect" onclick="extractNacosCreds()" data-i18n="nacos_cred_btn">提取并回填</button>
+        <span style="font-size:12px;color:#6b7280;" data-i18n="nacos_cred_hint">自动读取 Nacos 配置中心里 ES/Cassandra/Redis/MQ/XXL-JOB/MySQL/PostgreSQL 的账号密码</span>
+      </div>
+      <div class="config-form-inline" style="padding:8px 10px;margin:6px 0;border:1px dashed #cbd5e1;border-radius:8px;">
+        <span style="font-size:13px;font-weight:600;color:#374151;" data-i18n="cm_cred_title">从 K8S ConfigMap 提取凭据</span>
+        <input type="text" id="disc-cm-ns" value="space" placeholder="命名空间" style="width:90px;">
+        <input type="text" id="disc-cm-name" value="common-env-middleware" placeholder="ConfigMap 名称" style="width:160px;">
+        <button type="button" class="btn-inspect" onclick="extractK8sCmCreds()" data-i18n="cm_cred_btn">提取并回填</button>
+        <span style="font-size:12px;color:#6b7280;" data-i18n="cm_cred_hint">自动读取 ConfigMap 中 *_USER/*_PASSWORD/*_PORT，按类型+端口匹配回填到中间件与数据库</span>
+      </div>
+      <div id="disc-pending-cred-box" style="display:none;margin:8px 0;padding:10px;border:1px solid #fcd34d;border-radius:8px;background:#fffbeb;"></div>
+      <div id="disc-cred-section" style="display:none;margin-top:6px;">
+        <div style="font-weight:600;font-size:13px;color:#374151;margin-bottom:8px;" data-i18n="discover_cred_title">补填凭据（数据库/组件巡检需要账号密码；填写后点保存即生效）</div>
+        <div class="config-table-wrap">
+          <table class="data-table">
+            <thead><tr><th data-i18n="config_th_name">名称</th><th data-i18n="discover_cred_kind">类别</th><th data-i18n="config_th_user">账号</th><th>密码</th></tr></thead>
+            <tbody id="disc-cred-tbody"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn-inspect btn-inspect-start" style="margin-top:8px;" onclick="saveCredEntries()" data-i18n="discover_cred_save">保存凭据</button>
+      </div>
+      <div class="config-form-inline" id="disc-import-row" style="display:none;">
+        <span style="font-size:13px;font-weight:600;color:#374151;" data-i18n="discover_import_as">将勾选结果导入为</span>
+        <select id="disc-import-kind" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;">
+          <option value="middleware">中间件</option>
+          <option value="databases">数据库(密码留空待补填)</option>
+          <option value="components">组件</option>
+        </select>
+        <button type="button" class="btn-inspect btn-inspect-start" onclick="importSelected()" data-i18n="discover_btn_import">导入所选</button>
+      </div>
+      <div class="config-table-wrap">
+        <table class="data-table"><thead><tr><th style="width:40px;"></th><th data-i18n="config_th_ip">主机/IP</th><th data-i18n="config_th_port">端口</th><th data-i18n="discover_th_service">类型/结果</th><th data-i18n="discover_th_detail">详情</th></tr></thead><tbody id="disc-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 重置配置弹窗 -->
+<div id="reset-config-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10000;align-items:center;justify-content:center;" onclick="if(event.target===this)closeResetConfigModal()">
+  <div style="background:#fff;border-radius:12px;padding:24px;min-width:320px;max-width:90%;box-shadow:0 4px 20px rgba(0,0,0,0.15);" onclick="event.stopPropagation()">
+    <h3 style="margin:0 0 16px 0;font-size:18px;" data-i18n="config_reset_title">重置配置</h3>
+    <p style="color:#6b7280;font-size:14px;margin-bottom:16px;" data-i18n="config_reset_hint">选择要重置为空的配置项，确定后不可恢复。</p>
+    <div style="margin-bottom:8px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-all" onchange="toggleResetCheckAll()"> <span data-i18n="config_reset_all">全选</span></label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-hosts" class="reset-check-item"> <span data-i18n="config_tab_hosts">主机</span></label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-middleware" class="reset-check-item"> <span data-i18n="config_tab_middleware">中间件</span></label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-k8s" class="reset-check-item"> <span data-i18n="config_tab_k8s">K8S</span></label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-databases" class="reset-check-item"> <span data-i18n="config_tab_databases">数据库</span></label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="reset-check-components" class="reset-check-item"> <span data-i18n="config_tab_components">组件</span></label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn-inspect" onclick="closeResetConfigModal()" data-i18n="config_reset_cancel">取消</button>
+      <button type="button" class="btn-inspect btn-inspect-stop" onclick="confirmResetConfig()" data-i18n="config_reset_confirm">确定重置</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="k8s-cluster-ns-modal" style="display:none;" onclick="if(event.target===this)closeK8sClusterNsModal()">
+  <div class="modal-content" style="max-width:520px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="k8s-cluster-ns-modal-title"></div>
+      <button type="button" class="modal-close" onclick="closeK8sClusterNsModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="k8s-cluster-ns-status" style="display:none;margin:0 0 10px;font-size:12px;color:#64748b;"></p>
+      <div id="k8s-cluster-ns-checkboxes" style="max-height:240px;overflow-y:auto;font-size:13px;"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-inspect" onclick="closeK8sClusterNsModal()" data-i18n="config_k8s_ns_modal_cancel">取消</button>
+        <button type="button" class="btn-inspect" onclick="saveK8sClusterNsModal()" data-i18n="config_k8s_ns_modal_ok">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 加载提示 -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-content">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loading-text">正在巡检中...</div>
+  </div>
+</div>
+
+<!-- 导出中提示 -->
+<div class="loading-overlay" id="export-overlay" style="display:none;">
+  <div class="loading-content">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="export-loading-text">正在导出中...</div>
+  </div>
+</div>
+
+<script src="/static/chart.umd.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
